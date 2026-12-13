@@ -1,0 +1,16 @@
+// Cloudflare Workers（静的アセットのみ）の設定。
+// サーバ処理はなく、npm run build で作った dist/ をそのまま配信する。
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "machi-dooshi",
+  "compatibility_date": "2025-06-01",
+  "assets": {
+    "directory": "./dist",
+    // 共有URL（/c?d=...）など、ファイルのないパスでは index.html を返す
+    "not_found_handling": "single-page-application",
+    // /privacy で privacy.html を返す
+    "html_handling": "auto-trailing-slash"
+  },
+  // main 以外のブランチをpushしたとき、確認用のプレビューURLを作る（npx wrangler preview）
+  "previews": {}
+}

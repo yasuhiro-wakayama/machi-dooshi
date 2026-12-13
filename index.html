@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>まちどおし｜推しの「その日」まで数える、カウントダウンカード</title>
+    <meta name="description" content="推しの誕生日・ライブ・記念日まで、あと何日？ 推し色で選べるカウントダウンカードをつくって、画像で保存・Xでシェアできます。登録不要・無料。" />
+    <link rel="canonical" href="https://machi-dooshi.tenohira-kobo.com/" />
+    <meta property="og:site_name" content="まちどおし" />
+    <meta property="og:title" content="まちどおし｜推しの「その日」まで数える、カウントダウンカード" />
+    <meta property="og:description" content="推しの誕生日・ライブ・記念日まで、あと何日？ 推し色のカウントダウンカードをつくってシェア。登録不要・無料。" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://machi-dooshi.tenohira-kobo.com/" />
+    <meta property="og:image" content="https://machi-dooshi.tenohira-kobo.com/og.png" />
+    <meta property="og:locale" content="ja_JP" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=Zen+Kaku+Gothic+New:wght@500;700&family=Zen+Maru+Gothic:wght@500;900&family=Zen+Old+Mincho:wght@700;900&display=swap" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/"><span class="brand-name">まちどおし</span><small class="by">by てのひら工房</small></a>
+      <nav class="topnav">
+        <button type="button" class="btn ghost" data-action="open-list">マイリスト</button>
+      </nav>
+    </header>
+
+    <main class="layout">
+      <section class="preview" aria-label="カード">
+        <p class="note is-hidden" id="shared-note">共有されたカードです。内容やデザインを変えて、自分のカードにできます。</p>
+        <div class="card-frame">
+          <canvas id="card" width="1200" height="630" role="img" aria-label=""></canvas>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn primary" data-action="save-image">画像を保存</button>
+          <button type="button" class="btn" data-action="post-x">Xに投稿</button>
+          <button type="button" class="btn" data-action="copy-link">リンクをコピー</button>
+          <button type="button" class="btn" data-action="add-calendar">カレンダーに追加</button>
+          <button type="button" class="btn" data-action="save-list">マイリストに保存</button>
+        </div>
+        <p class="hint">画像を保存して、Xの投稿に添付するのがおすすめです。リンクを開いた人には、その日の残り日数で表示されます。</p>
+      </section>
+
+      <form class="editor" id="form" autocomplete="off" novalidate>
+        <fieldset>
+          <legend><span class="num">壱</span>推しとその日</legend>
+          <label class="field">
+            <span class="field-label">推しの名前</span>
+            <input type="text" id="f-name" maxlength="20" placeholder="例：ひなた" />
+          </label>
+          <div class="field">
+            <span class="field-label" id="l-event">イベント</span>
+            <div class="chips" id="f-event" role="radiogroup" aria-labelledby="l-event"></div>
+          </div>
+          <label class="field is-hidden" id="f-label-wrap">
+            <span class="field-label">イベントの名前</span>
+            <input type="text" id="f-label" maxlength="16" placeholder="例：初ライブ" />
+          </label>
+          <label class="field">
+            <span class="field-label">日付</span>
+            <input type="date" id="f-date" required min="1900-01-01" max="2200-12-31" />
+            <span class="field-error is-hidden" id="e-date">日付を正しく入れてください</span>
+          </label>
+          <div class="field">
+            <span class="field-label" id="l-dir">数え方</span>
+            <div class="chips" id="f-dir" role="radiogroup" aria-labelledby="l-dir"></div>
+          </div>
+          <label class="check">
+            <input type="checkbox" id="f-yearly" />
+            <span>毎年くり返す（誕生日・記念日）</span>
+          </label>
+        </fieldset>
+
+        <fieldset>
+          <legend><span class="num">弐</span>デザイン</legend>
+          <div class="field">
+            <span class="field-label" id="l-color">推し色</span>
+            <div class="swatches" id="f-colors" role="radiogroup" aria-labelledby="l-color"></div>
+            <label class="custom-color">
+              <input type="color" id="f-color" value="#d9467f" />
+              <span>ほかの色を選ぶ</span>
+            </label>
+          </div>
+          <div class="field">
+            <span class="field-label">おすすめの組み合わせ</span>
+            <div class="presets" id="f-presets"></div>
+          </div>
+          <div>
+            <button type="button" class="btn shuffle" data-action="shuffle">おまかせで組み合わせる</button>
+          </div>
+          <details class="detail">
+            <summary>自分で組み合わせる</summary>
+            <div class="detail-body" id="f-detail"></div>
+          </details>
+        </fieldset>
+      </form>
+    </main>
+
+    <dialog class="dialog" id="list-dialog" aria-labelledby="list-title">
+      <div class="dialog-head">
+        <h2 id="list-title">マイリスト</h2>
+        <button type="button" class="btn small ghost" data-action="close-list">閉じる</button>
+      </div>
+      <p class="muted small">このブラウザの中にだけ保存されています。</p>
+      <ul class="list" id="list"></ul>
+      <p class="muted is-hidden" id="list-empty">まだ保存したカウントダウンはありません。「マイリストに保存」で追加できます。</p>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <footer class="footer">
+      <p class="small">特定の人物・団体とは関係のない、個人運営の非公式サービスです。</p>
+      <nav class="footer-links">
+        <a href="/privacy">プライバシーポリシー</a>
+        <a href="/about">運営者情報・お問い合わせ</a>
+        <a href="https://tenohira-kobo.com/">てのひら工房</a>
+        <a href="https://x.com/tenohira_kobo" rel="noopener">X（@tenohira_kobo）</a>
+      </nav>
+      <p class="small muted">© 2026 てのひら工房</p>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

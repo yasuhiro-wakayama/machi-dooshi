@@ -1,0 +1,321 @@
+// カードを canvas に描く。画面のプレビューも、保存するPNGも同じこの絵を使う。
+// 写真やイラストは使わず、文字・推し色・図形だけで組み立てる（権利の問題を起こさないため）。
+
+import type { View } from "./countdown";
+import { palette, type Design, type FontId, type Palette } from "./design";
+
+export const CARD_W = 1200;
+export const CARD_H = 630;
+
+const PAD_X = 72;
+const CONTENT_W = CARD_W - PAD_X * 2;
+const MID_Y = 322;
+
+interface FontDef {
+  family: string;
+  heavy: number;
+  light: number;
+}
+
+export const FONT_DEFS: Record<FontId, FontDef> = {
+  mincho: { family: '"Zen Old Mincho", serif', heavy: 900, light: 700 },
+  kaku: { family: '"Zen Kaku Gothic New", sans-serif', heavy: 700, light: 500 },
+  maru: { family: '"Zen Maru Gothic", sans-serif', heavy: 900, light: 500 },
+  tegaki: { family: '"Klee One", cursive', heavy: 600, light: 600 },
+};
+
+const FOOTER_RIGHT = "てのひら工房";
+const HEADER_LEFT = "まちどおし";
+
+/** カードに出る字を全部集める（フォントの読み込み用） */
+export function cardText(v: View): string {
+  return [HEADER_LEFT, FOOTER_RIGHT, v.dateText, v.hashtag, v.pre, v.big, v.unit, ...v.caption, "0123456789"].join("");
+}
+
+/** 使う書体の、使う字の分だけを読み込む。遅いときは待ちすぎずに描く（あとで描き直す）。 */
+export async function ensureFonts(design: Design, v: View, timeoutMs = 4000): Promise<void> {
+  if (!("fonts" in document)) return;
+  const f = FONT_DEFS[design.font];
+  const text = cardText(v);
+  const loads = [f.heavy, f.light].map((w) => document.fonts.load(`${w} 64px ${f.family}`, text).catch(() => []));
+  await Promise.race([Promise.all(loads), new Promise((r) => setTimeout(r, timeoutMs))]);
+}
+
+type Ctx = CanvasRenderingContext2D;
+
+interface Run {
+  text: string;
+  size: number;
+  color: string;
+}
+
+function setFont(ctx: Ctx, f: FontDef, size: number, heavy = true) {
+  ctx.font = `${heavy ? f.heavy : f.light} ${size}px ${f.family}`;
+}
+
+function textWidth(ctx: Ctx, f: FontDef, text: string, size: number, heavy = true): number {
+  setFont(ctx, f, size, heavy);
+  return ctx.measureText(text).width;
+}
+
+/** 字の大きさを、幅 maxW に収まるまで小さくする */
+function fitSize(ctx: Ctx, f: FontDef, lines: string[], size: number, maxW: number, heavy = true): number {
+  const w = Math.max(0, ...lines.map((l) => textWidth(ctx, f, l, size, heavy)));
+  return w > maxW ? Math.floor((size * maxW) / w) : size;
+}
+
+const RUN_GAP = 0.04; // 字の大きさに対するすき間
+
+function runsWidth(ctx: Ctx, f: FontDef, runs: Run[]): number {
+  const shown = runs.filter((r) => r.text);
+  return shown.reduce((sum, r, i) => sum + textWidth(ctx, f, r.text, r.size) + (i ? r.size * RUN_GAP + 8 : 0), 0);
+}
+
+/** いくつかの大きさの字を、ベースラインをそろえて横に並べる。幅に収まるよう全体を縮める。 */
+function fitRuns(ctx: Ctx, f: FontDef, runs: Run[], maxW: number): Run[] {
+  const w = runsWidth(ctx, f, runs);
+  if (w <= maxW) return runs;
+  const k = maxW / w;
+  return runs.map((r) => ({ ...r, size: Math.floor(r.size * k) }));
+}
+
+function drawRuns(ctx: Ctx, f: FontDef, runs: Run[], x: number, baseline: number) {
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  let cx = x;
+  runs
+    .filter((r) => r.text)
+    .forEach((r, i) => {
+      if (i) cx += r.size * RUN_GAP + 8;
+      setFont(ctx, f, r.size);
+      ctx.fillStyle = r.color;
+      ctx.fillText(r.text, cx, baseline);
+      cx += ctx.measureText(r.text).width;
+    });
+}
+
+function numberRuns(v: View, p: Palette, sizes: [number, number, number], numColor = p.accent, fg = p.fg): Run[] {
+  return [
+    { text: v.pre, size: sizes[0], color: fg },
+    { text: v.big, size: v.big.length >= 2 && !/^\d+$/.test(v.big) ? Math.round(sizes[1] * 0.62) : sizes[1], color: numColor },
+    { text: v.unit, size: sizes[2], color: fg },
+  ];
+}
+
+// ---- 飾り ----
+
+const DECO_PATHS: Record<string, string> = {
+  star: "M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z",
+  heart: "M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.6 1.2 4.3 2.4h2c.7-1.2 2.1-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z",
+  confetti: "M3 9h18v6H3z",
+  dot: "M12 4a8 8 0 1 1-0.01 0z",
+};
+
+/** 文字にかからない位置（余白）だけに置く。[x, y, 大きさ, 回転] */
+const DECO_POINTS: [number, number, number, number][] = [
+  [60, 110, 30, 15], [150, 30, 22, -30], [400, 598, 20, 15], [330, 64, 26, 40], [22, 330, 24, -10],
+  [36, 470, 30, 25], [560, 24, 18, -20], [700, 584, 22, 35], [1000, 14, 26, -35], [1110, 126, 34, 20],
+  [1144, 300, 22, -15], [1150, 436, 30, 30], [1150, 590, 18, -25], [880, 588, 20, 15], [24, 214, 18, 45],
+];
+
+function drawDeco(ctx: Ctx, design: Design, p: Palette) {
+  if (design.deco === "none") return;
+  const path = new Path2D(DECO_PATHS[design.deco]);
+  const colors = design.deco === "confetti" ? [p.accent, "#c8402c", "#e8b80c", p.sub] : [p.accent];
+  ctx.save();
+  ctx.globalAlpha = 0.75;
+  DECO_POINTS.forEach(([x, y, s, r], i) => {
+    ctx.save();
+    ctx.translate(x + s / 2, y + s / 2);
+    ctx.rotate((r * Math.PI) / 180);
+    ctx.scale(s / 24, s / 24);
+    ctx.translate(-12, -12);
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.fill(path);
+    ctx.restore();
+  });
+  ctx.restore();
+}
+
+// ---- 型ごとの描き方 ----
+
+function oneLine(caption: string[]): string {
+  return caption.reduce((acc, l) => (acc ? (acc.endsWith("を") ? acc + l : `${acc} ${l}`) : l), "");
+}
+
+function drawBig(ctx: Ctx, f: FontDef, v: View, p: Palette) {
+  const capSize = fitSize(ctx, f, v.caption, 56, 460);
+  const capW = Math.max(...v.caption.map((l) => textWidth(ctx, f, l, capSize)));
+  const runs = fitRuns(ctx, f, numberRuns(v, p, [64, 300, 96]), CONTENT_W - capW - 48);
+  const baseline = 500;
+  drawRuns(ctx, f, runs, CARD_W - PAD_X - runsWidth(ctx, f, runs), baseline);
+
+  ctx.fillStyle = p.accent;
+  ctx.fillRect(PAD_X, baseline - 6, 120, 6);
+  setFont(ctx, f, capSize);
+  ctx.fillStyle = p.fg;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  const step = capSize * 1.3;
+  v.caption
+    .slice()
+    .reverse()
+    .forEach((line, i) => ctx.fillText(line, PAD_X, baseline - 30 - step * i));
+}
+
+function drawCenter(ctx: Ctx, f: FontDef, v: View, p: Palette) {
+  const line = oneLine(v.caption);
+  const capSize = fitSize(ctx, f, [line], 60, CONTENT_W);
+  setFont(ctx, f, capSize);
+  ctx.fillStyle = p.fg;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText(line, CARD_W / 2, 205);
+
+  const runs = fitRuns(ctx, f, numberRuns(v, p, [64, 290, 96]), CONTENT_W);
+  drawRuns(ctx, f, runs, (CARD_W - runsWidth(ctx, f, runs)) / 2, 492);
+}
+
+const ROTATE_IN_VERTICAL = /[ー－〜～…―‐\-]/;
+
+function drawVertical(ctx: Ctx, f: FontDef, lines: string[], right: number, top: number, size: number, color: string) {
+  const colW = size * 1.45;
+  const step = size * 1.08;
+  ctx.fillStyle = color;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  setFont(ctx, f, size);
+  lines.forEach((line, col) => {
+    const cx = right - colW * col - colW / 2;
+    [...line].forEach((ch, i) => {
+      const cy = top + step * (i + 0.5);
+      if (ROTATE_IN_VERTICAL.test(ch)) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(Math.PI / 2);
+        ctx.fillText(ch, 0, 0);
+        ctx.restore();
+      } else {
+        ctx.fillText(ch, cx, cy);
+      }
+    });
+  });
+}
+
+function drawCal(ctx: Ctx, f: FontDef, v: View, p: Palette) {
+  const maxChars = Math.max(...v.caption.map((l) => [...l].length));
+  const size = Math.min(56, Math.floor(390 / (maxChars * 1.08)));
+  const capW = v.caption.length * size * 1.45;
+  const BW = 420;
+  const BH = 400;
+  const gap = 88;
+  const startX = (CARD_W - (capW + gap + BW)) / 2;
+  const top = MID_Y - (maxChars * size * 1.08) / 2;
+  drawVertical(ctx, f, v.caption, startX + capW, top, size, p.fg);
+
+  const bx = startX + capW + gap;
+  const by = MID_Y - BH / 2;
+  ctx.fillStyle = "#ddd4c4";
+  ctx.fillRect(bx, by + 6, BW, BH);
+  ctx.fillStyle = "#fbf8f1";
+  ctx.fillRect(bx, by, BW, BH);
+  ctx.fillStyle = p.raw;
+  ctx.fillRect(bx, by, BW, 52);
+  ctx.fillStyle = "#f5efe3";
+  for (const dx of [-100, 100]) {
+    ctx.beginPath();
+    ctx.arc(bx + BW / 2 + dx, by + 26, 9, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (v.pre) {
+    setFont(ctx, f, 36);
+    ctx.fillStyle = "#6e6a63";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText(v.pre, bx + BW / 2, by + 118);
+  }
+  const runs = fitRuns(ctx, f, numberRuns(v, p, [0, 220, 60], "#22201d", "#22201d").slice(1), BW - 40);
+  drawRuns(ctx, f, runs, bx + (BW - runsWidth(ctx, f, runs)) / 2, by + (v.pre ? 352 : 320));
+}
+
+function drawHanko(ctx: Ctx, f: FontDef, v: View, p: Palette) {
+  const D = 330;
+  const preSize = 44;
+  const capSize = fitSize(ctx, f, v.caption, 72, CONTENT_W - D - 64);
+  const preW = v.pre ? textWidth(ctx, f, v.pre, preSize) : 0;
+  const colW = Math.max(preW, ...v.caption.map((l) => textWidth(ctx, f, l, capSize)));
+  const startX = (CARD_W - (D + 64 + colW)) / 2;
+
+  // 判子
+  const cx = startX + D / 2;
+  ctx.save();
+  ctx.translate(cx, MID_Y);
+  ctx.rotate((-6 * Math.PI) / 180);
+  ctx.strokeStyle = p.accent;
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.arc(0, 0, D / 2 - 5, 0, Math.PI * 2);
+  ctx.stroke();
+  const runs = fitRuns(ctx, f, numberRuns(v, p, [0, 150, 48], p.accent, p.accent).slice(1), D - 80);
+  const numSize = runs[0].size;
+  drawRuns(ctx, f, runs, -runsWidth(ctx, f, runs) / 2, numSize * 0.36);
+  ctx.restore();
+
+  // 見出し
+  const x = startX + D + 64;
+  const preH = v.pre ? preSize * 1.5 : 0;
+  const lineH = capSize * 1.25;
+  const top = MID_Y - (preH + v.caption.length * lineH) / 2;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  if (v.pre) {
+    setFont(ctx, f, preSize);
+    ctx.fillStyle = p.accent;
+    ctx.fillText(v.pre, x, top + preSize * 1.1);
+  }
+  setFont(ctx, f, capSize);
+  ctx.fillStyle = p.fg;
+  v.caption.forEach((line, i) => ctx.fillText(line, x, top + preH + lineH * (i + 0.85)));
+}
+
+export function drawCard(ctx: Ctx, v: View, design: Design) {
+  const p = palette(design);
+  const f = FONT_DEFS[design.font];
+  ctx.save();
+  ctx.clearRect(0, 0, CARD_W, CARD_H);
+  ctx.fillStyle = p.bg;
+  ctx.fillRect(0, 0, CARD_W, CARD_H);
+  drawDeco(ctx, design, p);
+
+  // 上の段：アプリ名と日付
+  ctx.textBaseline = "middle";
+  setFont(ctx, f, 26, false);
+  ctx.fillStyle = p.fg;
+  ctx.textAlign = "left";
+  ctx.fillText(HEADER_LEFT, PAD_X, 70);
+  setFont(ctx, f, 24, false);
+  ctx.fillStyle = p.sub;
+  ctx.textAlign = "right";
+  ctx.fillText(v.dateText, CARD_W - PAD_X, 70);
+
+  // 下の段：ハッシュタグと工房名
+  const tagSize = fitSize(ctx, f, [v.hashtag], 26, 760, false);
+  setFont(ctx, f, tagSize, false);
+  ctx.fillStyle = p.accent;
+  ctx.textAlign = "left";
+  ctx.fillText(v.hashtag, PAD_X, 574);
+  setFont(ctx, f, 24, false);
+  ctx.fillStyle = p.sub;
+  ctx.textAlign = "right";
+  ctx.fillText(FOOTER_RIGHT, CARD_W - PAD_X, 574);
+
+  if (design.layout === "big") drawBig(ctx, f, v, p);
+  else if (design.layout === "center") drawCenter(ctx, f, v, p);
+  else if (design.layout === "cal") drawCal(ctx, f, v, p);
+  else drawHanko(ctx, f, v, p);
+  ctx.restore();
+}
+
+export function canvasToPng(canvas: HTMLCanvasElement): Promise<Blob> {
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("toBlob failed"))), "image/png"));
+}

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://machi-dooshi.tenohira-kobo.com/sitemap.xml
