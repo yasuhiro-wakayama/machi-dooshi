@@ -24,6 +24,7 @@ npm run build      # dist/ に公開用ファイルを出力
 npm run build && npx vite preview --port 4173   # 別のターミナルで起動しておく
 node e2e/check.cjs      # エディタ
 node e2e/viewer.cjs     # 共有URLで開く、動くカードのページ（型ごとの動きの途中と最後）
+node e2e/fit.cjs        # スマホの幅で、どの書体・型でも数字が枠からはみ出さないか
 ```
 
 開発サーバ（`npm run dev`）では、動くカードのページは `/c.html?d=...` で開く（本番とプレビューでは `/c?d=...`）。

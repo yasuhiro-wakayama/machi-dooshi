@@ -111,6 +111,40 @@ function buildHanko(v: View): HTMLElement {
   return box;
 }
 
+// ---- 数字の並びを、枠に収める ----
+// 字の幅は書体によって大きく違う（極太や立体は数字の幅が広い）。CSSの見積もりで大きさを決めたあと、
+// 書体が届いてから実際の幅を測り、はみ出すときだけ縮める。
+
+/** 並びの実際の幅。アニメーションの拡大・縮小に左右されないよう offsetWidth で測る */
+function rowWidth(row: HTMLElement): number {
+  const kids = [...row.children] as HTMLElement[];
+  const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+  return kids.reduce((sum, k) => {
+    const cs = getComputedStyle(k);
+    return sum + k.offsetWidth + (parseFloat(cs.marginLeft) || 0) + (parseFloat(cs.marginRight) || 0);
+  }, gap * Math.max(0, kids.length - 1));
+}
+
+/** 並びが使ってよい幅 */
+function roomFor(row: HTMLElement): number {
+  const sheet = row.closest<HTMLElement>(".v-sheet");
+  if (sheet) return sheet.clientWidth * 0.86;
+  const ring = row.closest<HTMLElement>(".v-ring");
+  if (ring) return ring.clientWidth * 0.78;
+  // ふち・影の分だけ少し余らせる
+  return $("#v-main").clientWidth * 0.96;
+}
+
+function fitRows() {
+  for (const row of document.querySelectorAll<HTMLElement>(".v-num-row")) {
+    row.dataset.size ??= row.style.fontSize;
+    row.style.fontSize = row.dataset.size;
+    const w = rowWidth(row);
+    const room = roomFor(row);
+    if (w > room) row.style.fontSize = `${Math.floor(parseFloat(getComputedStyle(row).fontSize) * (room / w))}px`;
+  }
+}
+
 // ---- 降ってくる飾り ----
 
 /** 毎回同じ並びになる乱数（ページを開くたびに配置が変わってもよいが、確認しやすいよう固定） */
@@ -208,6 +242,20 @@ function start() {
   card.setAttribute("aria-label", viewSentence(v));
   $("#v-main").append(card);
   buildParticles(c.design, v, p);
+
+  // 書体が届いたら測り直す。画面の大きさが変わったときも
+  fitRows();
+  const text = [v.pre, v.big, v.unit, "0123456789日"].join("");
+  Promise.all([f.heavy, f.light].map((w) => document.fonts.load(`${w} 100px ${f.family}`, text).catch(() => [])))
+    .then(() => document.fonts.ready)
+    .then(fitRows);
+  // 幅が変わったときだけ（高さの変化で測り直すと、縮めた結果でまた呼ばれてしまう）
+  let lastW = 0;
+  new ResizeObserver(([e]) => {
+    if (Math.abs(e.contentRect.width - lastW) < 1) return;
+    lastW = e.contentRect.width;
+    fitRows();
+  }).observe($("#v-main"));
   document.title = `${viewSentence(v)}｜まちどおし`;
 
   // 自分でつくる：エディタに今の内容を渡す
