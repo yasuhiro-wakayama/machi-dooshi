@@ -91,6 +91,7 @@ node scripts/og.cjs
 `main` にプッシュすると、Cloudflare の Workers Builds が `npm run build` → `npx wrangler deploy` を実行して公開する
 （GitHub とのつなぎ込み・ビルドの設定は Cloudflare のダッシュボードの Worker「machi-dooshi」の Settings → Builds）。
 `main` 以外のブランチはビルドしない。
+プッシュでビルドが始まるには、GitHub の Cloudflare のアプリ（Installed GitHub Apps）にこのリポジトリへのアクセスが必要。
 
 `worker/index.ts` は、試作中に配った `machi-dooshi.halftone0801.workers.dev` のリンクを本番ドメインの同じページへ301で転送するだけの入口。
 ほかはすべて `dist/` の静的ファイル。workers.dev のURLを閉じてよくなったら、`wrangler.jsonc` を `"workers_dev": false` にして、`main` と `run_worker_first` を外してよい。
