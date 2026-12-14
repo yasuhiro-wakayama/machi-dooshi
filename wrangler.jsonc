@@ -20,6 +20,8 @@
   "routes": [{ "pattern": "machi-dooshi.tenohira-kobo.com", "custom_domain": true }],
   // 試作中に配った workers.dev のリンクを転送するため、workers.dev でも受ける（routes があると既定で止まる）
   "workers_dev": true,
+  // workers.dev を有効にすると既定で有効になる、版ごとの確認用URL。いまのビルドは main だけなので、明示しておくだけ
+  "preview_urls": true,
   // main 以外のブランチをpushしたとき、確認用のプレビューURLを作る（npx wrangler preview）
   "previews": {}
 }
