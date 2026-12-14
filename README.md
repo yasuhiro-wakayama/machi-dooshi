@@ -92,7 +92,8 @@ node scripts/og.cjs
 そのため、いまはファイルをWorkerに埋め込んだ一時的な形でデプロイしている。この一時的なWorkerは、
 `machi-dooshi.halftone0801.workers.dev` へのアクセスを本番ドメインの同じページへ301で転送している（試作中に作った共有リンクのため）。
 正式には、Cloudflareの Workers Builds で GitHub とつなぎ、`main` へのプッシュで自動デプロイにする。
-そのとき、workers.dev からの転送も続けたいなら、`"workers_dev": false` にするか、転送用の小さなスクリプトを足す。
+そのときは静的ファイルだけの配信になり、workers.dev からの転送はなくなる。転送を続けたいなら転送用の小さなスクリプトを足す。
+workers.dev のURLを閉じてよければ、`"workers_dev": false` にする。
 
 ## 公開前にやること
 
