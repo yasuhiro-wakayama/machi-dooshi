@@ -15,7 +15,7 @@ const BASE = process.env.BASE || 'http://localhost:5173';
       mode: 'down', days: 13, caption: ['推しの', '「その日」まで'], pre: 'あと', big: '13', unit: '日',
       dateText: '推し色のカウントダウンカード', hashtag: '#まちどおし', target: { y: 2026, m: 1, d: 1 },
     };
-    const design = { layout: 'big', theme: 'ai', color: '#d9467f', font: 'mincho', deco: 'none' };
+    const design = { layout: 'big', theme: 'grad', color: '#d9467f', font: 'dela', deco: 'kira' };
     await card.ensureFonts(design, view, 10000);
     const cv = document.createElement('canvas');
     cv.width = card.CARD_W;
