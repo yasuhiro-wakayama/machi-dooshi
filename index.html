@@ -33,6 +33,9 @@
         <div class="card-frame">
           <canvas id="card" width="1200" height="630" role="img" aria-label=""></canvas>
         </div>
+        <div class="card-under">
+          <button type="button" class="motion-btn" data-action="open-motion"><span aria-hidden="true">▶</span> リンクを開いた人に見える動きを見る</button>
+        </div>
         <div class="actions">
           <button type="button" class="btn primary" data-action="post-x">Xに投稿</button>
           <button type="button" class="btn" data-action="save-image">画像を保存</button>
@@ -106,6 +109,26 @@
       <p class="muted small">このブラウザの中にだけ保存されています。</p>
       <ul class="list" id="list"></ul>
       <p class="muted is-hidden" id="list-empty">まだ保存したカウントダウンはありません。「マイリストに保存」で追加できます。</p>
+    </dialog>
+
+    <dialog class="dialog motion-dialog" id="motion-dialog" aria-labelledby="motion-title">
+      <div class="dialog-head">
+        <h2 id="motion-title">動きの見本</h2>
+        <button type="button" class="btn small ghost" data-action="close-motion">閉じる</button>
+      </div>
+      <div class="motion-tools">
+        <div class="chips" role="radiogroup" aria-label="見る大きさ">
+          <label class="chip"><input type="radio" name="motion-size" value="phone" checked /><span>スマホ</span></label>
+          <label class="chip"><input type="radio" name="motion-size" value="pc" /><span>パソコン</span></label>
+        </div>
+        <button type="button" class="btn small" data-action="replay-motion">もう一度</button>
+      </div>
+      <div class="motion-view" id="motion-view">
+        <div class="motion-device" id="motion-device">
+          <iframe id="motion-frame" title="動くカードの見本" loading="lazy"></iframe>
+        </div>
+      </div>
+      <p class="muted small">リンクを開いた人には、このように動いて見えます。見る人の端末の「今日」で数えます。「視差効果を減らす」設定の端末では、動かずに表示されます。</p>
     </dialog>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>

@@ -101,6 +101,21 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'} ${
   await page.screenshot({ path: `${OUT}/2-list.png` });
   await page.click('[data-action=close-list]');
 
+  // 動きを見る（スマホ／パソコン）
+  await page.click('[data-action=open-motion]');
+  await page.waitForTimeout(1800);
+  const mf = page.frameLocator('#motion-frame');
+  check('動きを見る：見本にカードが出る', (await mf.locator('#v-main [role=img]').getAttribute('aria-label')).includes('あと13日'));
+  check('動きを見る：ボタン類は隠れる', !(await mf.locator('#v-actions').isVisible()));
+  await page.screenshot({ path: `${OUT}/4-motion-phone.png` });
+  await page.check('input[name=motion-size][value=pc]');
+  await page.waitForTimeout(1800);
+  const dev = await page.locator('#motion-device').boundingBox();
+  check('動きを見る：パソコンは横長', dev.width > dev.height, `${dev.width}x${dev.height}`);
+  await page.screenshot({ path: `${OUT}/4-motion-pc.png` });
+  await page.click('[data-action=close-motion]');
+  check('動きを見る：閉じる', !(await page.isVisible('#motion-dialog')));
+
   // 再読み込みで続きから
   await page.reload();
   await page.waitForTimeout(500);
@@ -115,6 +130,12 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'} ${
   const overflow = await mp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   check('スマホ幅で横にはみ出さない', !overflow);
   await mp.screenshot({ path: `${OUT}/3-mobile.png`, fullPage: true });
+  await mp.goto(BASE + '/');
+  await mp.waitForTimeout(1000);
+  await mp.screenshot({ path: `${OUT}/3-mobile-editor.png` });
+  await mp.click('[data-action=open-motion]');
+  await mp.waitForTimeout(1800);
+  await mp.screenshot({ path: `${OUT}/3-mobile-motion.png` });
 
   check('コンソールエラーなし', errors.length === 0, errors.join(' | '));
   console.log(results.join('\n'));

@@ -121,6 +121,10 @@
 }
 
 /* 動きを減らす設定の人には、止まった絵で見せる */
+/* 作成画面の見本として枠の中で開いたとき：カードだけを見せる */
+.is-embed .v-actions, .is-embed .footer, .is-embed .toast { display: none; }
+.is-embed .v-brand { pointer-events: none; }
+
 @media (prefers-reduced-motion: reduce) {
   .stage *, .stage *::before { animation: none !important; }
   .v-sheet-front { display: none; }

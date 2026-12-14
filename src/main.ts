@@ -1,7 +1,7 @@
 import "./style.css";
 import { CARD_H, CARD_W, canvasToPng, drawCard, ensureFonts } from "./card";
 import {
-  EVENTS, LIMITS, buildShareUrl, cleanText, computeView, eventDef, eventLabel, newCountdown, readSharedFromLocation, viewSentence,
+  EVENTS, LIMITS, buildShareUrl, encodeCountdown, cleanText, computeView, eventDef, eventLabel, newCountdown, readSharedFromLocation, viewSentence,
   type Countdown, type Direction, type EventKind, type View,
 } from "./countdown";
 import { addDays, formatYmd, parseYmd, todayYmd } from "./dates";
@@ -29,6 +29,10 @@ const els = {
   presets: $("#f-presets"),
   detail: $("#f-detail"),
   listDialog: $<HTMLDialogElement>("#list-dialog"),
+  motionDialog: $<HTMLDialogElement>("#motion-dialog"),
+  motionView: $("#motion-view"),
+  motionDevice: $("#motion-device"),
+  motionFrame: $<HTMLIFrameElement>("#motion-frame"),
   list: $<HTMLUListElement>("#list"),
   listEmpty: $("#list-empty"),
   toast: $("#toast"),
@@ -389,6 +393,45 @@ els.presets.addEventListener("click", (e) => {
   update({ ...state.c, design: { ...p.design, color: state.c.design.color } });
 });
 
+// ---- 動きを見る：共有リンクのページを、枠の中に縮めて見せる ----
+
+const MOTION_SIZES = { phone: { w: 390, h: 760 }, pc: { w: 1280, h: 720 } } as const;
+type MotionSize = keyof typeof MOTION_SIZES;
+
+function motionSize(): MotionSize {
+  return (document.querySelector<HTMLInputElement>('input[name="motion-size"]:checked')?.value as MotionSize) ?? "phone";
+}
+
+function fitMotion() {
+  const { w, h } = MOTION_SIZES[motionSize()];
+  const box = els.motionView.getBoundingClientRect();
+  const scale = Math.min(1, box.width / w, box.height / h);
+  els.motionDevice.style.width = `${Math.floor(w * scale)}px`;
+  els.motionDevice.style.height = `${Math.floor(h * scale)}px`;
+  Object.assign(els.motionFrame.style, { width: `${w}px`, height: `${h}px`, transform: `scale(${scale})` });
+}
+
+function playMotion() {
+  // 開発中は /c.html、公開後は /c が動くページ
+  const page = import.meta.env.DEV ? "/c.html" : "/c";
+  els.motionFrame.src = `${page}?d=${encodeCountdown(state.c)}&embed=1&t=${Date.now()}`;
+}
+
+function openMotion() {
+  els.motionDialog.showModal();
+  fitMotion();
+  playMotion();
+}
+
+new ResizeObserver(() => els.motionDialog.open && fitMotion()).observe(els.motionView);
+els.motionDialog.addEventListener("change", (e) => {
+  if ((e.target as HTMLInputElement).name === "motion-size") {
+    fitMotion();
+    playMotion();
+  }
+});
+els.motionDialog.addEventListener("close", () => (els.motionFrame.src = "about:blank"));
+
 const actions: Record<string, () => void> = {
   "save-image": () => void saveImage(),
   "post-x": postX,
@@ -397,6 +440,9 @@ const actions: Record<string, () => void> = {
   "save-list": saveToList,
   "open-list": openList,
   "close-list": () => els.listDialog.close(),
+  "open-motion": openMotion,
+  "close-motion": () => els.motionDialog.close(),
+  "replay-motion": playMotion,
   shuffle: () => update({ ...state.c, design: randomDesign(state.c.design.color) }),
 };
 

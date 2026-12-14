@@ -183,6 +183,8 @@ function showError() {
 }
 
 function start() {
+  // 作成画面の「動きを見る」から、枠の中に見本として開かれたとき
+  if (new URLSearchParams(location.search).has("embed")) document.body.classList.add("is-embed");
   const c = readSharedFromLocation(location.search);
   if (!c) return showError();
   const v = computeView(c, todayYmd());

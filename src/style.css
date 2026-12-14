@@ -107,6 +107,24 @@ input[aria-invalid="true"] { border-color: var(--shu); }
 .list-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .list-count { font-family: var(--mincho); font-weight: 900; color: var(--ai); white-space: nowrap; }
 
+/* ---- 動きを見る ---- */
+.card-under { display: flex; justify-content: flex-end; margin-top: -6px; }
+.motion-btn {
+  appearance: none; border: 0; background: none; cursor: pointer; color: var(--ai);
+  min-height: 40px; padding: 4px 2px; font: inherit; font-size: 0.9rem; font-weight: 700;
+  text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px;
+}
+.motion-btn span { color: var(--shu); text-decoration: none; display: inline-block; margin-right: 2px; }
+.motion-btn:hover { text-decoration-color: var(--ai); }
+.motion-btn:focus-visible { outline: 3px solid var(--shu); outline-offset: 2px; }
+.motion-dialog { width: min(980px, calc(100vw - 24px)); max-height: calc(100svh - 24px); display: none; flex-direction: column; gap: 12px; }
+.motion-dialog[open] { display: flex; }
+.motion-dialog .muted { margin: 0; }
+.motion-tools { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.motion-view { flex: none; height: min(64svh, 620px); display: grid; place-items: center; overflow: hidden; }
+.motion-device { position: relative; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px var(--line), 0 10px 30px rgba(29, 39, 64, 0.18); background: var(--ai); }
+.motion-device iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: transparent; }
+
 /* ---- toast ---- */
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); background: var(--ai); color: #fff; padding: 10px 20px; border-radius: 999px; font-size: 0.9rem; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; }
 .toast.is-shown { opacity: 1; transform: translate(-50%, 0); }
