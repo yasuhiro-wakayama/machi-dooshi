@@ -1,0 +1,128 @@
+/* 共有URLで開く、動くカードのページ。色・書体は view.ts が --bg などで渡す */
+
+.viewer { background: var(--kinari); }
+
+.stage {
+  --bg: #1d2740; --fg: #f5efe3; --sub: #c9c3b6; --accent: #d9467f; --raw: #d9467f;
+  --font: "Zen Old Mincho", serif; --heavy: 900; --light: 700;
+  position: relative; min-height: 100svh; overflow: hidden;
+  display: flex; flex-direction: column;
+  padding: clamp(16px, 4vw, 40px) clamp(20px, 6vw, 72px);
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font); font-weight: var(--heavy); line-height: 1.3;
+}
+.v-top, .v-bottom { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-weight: var(--light); font-size: clamp(13px, 2.2vw, 18px); }
+.v-top { color: var(--sub); }
+.v-brand { color: var(--fg); text-decoration: none; letter-spacing: 0.15em; }
+.v-bottom { color: var(--sub); }
+#v-tag { color: var(--accent); overflow-wrap: anywhere; }
+.v-main { position: relative; z-index: 1; flex: 1; display: grid; place-items: center; padding: 24px 0; }
+
+/* ---- 数字 ---- */
+.v-num-row { display: flex; align-items: baseline; gap: 0.06em; white-space: nowrap; }
+.v-pre { font-size: 0.22em; margin-right: 0.12em; }
+.v-num { color: var(--accent); line-height: 0.9; letter-spacing: -0.02em; }
+.v-num.is-word { font-size: 0.62em; letter-spacing: 0; }
+.v-unit { font-size: 0.3em; }
+.v-caption { display: flex; flex-direction: column; font-size: clamp(28px, 6vw, 56px); }
+.v-caption-one { margin: 0; font-size: clamp(24px, 5.5vw, 60px); text-align: center; }
+
+/* ---- 型：大数字 ---- */
+.v-big { width: 100%; max-width: 1100px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px 48px; }
+.v-cap-col { display: flex; flex-direction: column; gap: 18px; }
+.v-bar { width: 120px; height: 6px; background: var(--accent); transform-origin: left; animation: grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.7s both; }
+.v-big .v-num-row { margin-left: auto; animation: rise-in 1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.25s both; }
+
+/* ---- 型：中央 ---- */
+.v-center { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.v-center .v-num-row { animation: pop 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.35s both; }
+
+/* ---- 型：日めくり ---- */
+.v-cal { --calw: min(400px, 58vw); display: flex; align-items: center; justify-content: center; gap: clamp(20px, 6vw, 80px); }
+.v-vertical { writing-mode: vertical-rl; display: flex; flex-direction: column; font-size: clamp(26px, 5.5vw, 56px); letter-spacing: 0.12em; line-height: 1.5; max-height: 70svh; }
+.v-calendar { width: var(--calw); transform-origin: 50% -20px; animation: swing 4s ease-in-out 2.2s infinite alternate; }
+.v-cal-strip { position: relative; height: calc(var(--calw) * 0.13); background: var(--raw); display: flex; align-items: center; justify-content: center; gap: calc(var(--calw) * 0.44); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.12); }
+.v-cal-strip i { width: calc(var(--calw) * 0.045); height: calc(var(--calw) * 0.045); border-radius: 50%; background: #f5efe3; }
+.v-cal-sheets { position: relative; aspect-ratio: 420 / 350; perspective: 1000px; }
+.v-sheet {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--calw) * 0.02);
+  background: #fbf8f1; color: #22201d; border: 1px solid #ddd4c4; border-top: 0;
+  backface-visibility: hidden;
+}
+.v-sheet .v-num { color: #22201d; }
+.v-sheet-pre { font-size: calc(var(--calw) * 0.085); color: #6e6a63; letter-spacing: 0.3em; }
+.v-sheet-back { box-shadow: 0 6px 0 #ddd4c4; }
+/* 前の日の1枚が、上の綴じ目を軸にめくれて落ちる */
+.v-sheet-front { z-index: 2; transform-origin: 50% 0; animation: tear-off 1.3s cubic-bezier(0.55, 0, 0.7, 0.4) 1s forwards; box-shadow: 0 2px 0 #ddd4c4; }
+
+/* ---- 型：判子 ---- */
+.v-hanko { --ring: min(330px, 60vw); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 24px clamp(24px, 6vw, 64px); }
+.v-ring {
+  width: var(--ring); height: var(--ring); flex-shrink: 0; border-radius: 50%;
+  border: calc(var(--ring) * 0.03) solid var(--accent); color: var(--accent);
+  display: grid; place-items: center; transform: rotate(-6deg);
+  animation: stamp 0.75s cubic-bezier(0.2, 0.8, 0.3, 1.25) 0.3s both;
+}
+.v-ring .v-num-row { padding-top: 0.08em; }
+.v-ring .v-unit { font-size: 0.32em; }
+.v-hanko-text { display: flex; flex-direction: column; gap: 8px; animation-delay: 0.9s; }
+.v-pre-line { margin: 0; color: var(--accent); font-size: clamp(22px, 4vw, 44px); letter-spacing: 0.3em; }
+.v-hanko .v-caption { font-size: clamp(32px, 7vw, 72px); }
+
+/* ---- 当日 ---- */
+.is-today .v-num { animation: glow 2.4s ease-in-out 1.6s infinite; }
+
+/* ---- 降ってくる飾り ---- */
+.particles { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+.v-p { position: absolute; left: var(--x); top: -8%; width: var(--s); height: var(--s); opacity: var(--o); animation: fall var(--d) linear var(--delay) infinite; }
+.v-sway { display: block; width: 100%; height: 100%; animation: sway calc(var(--d) / 4) ease-in-out var(--delay) infinite alternate; }
+.v-shape { display: block; width: 100%; height: 100%; }
+.is-star .v-shape, .is-confetti .v-shape { animation: spin calc(var(--d) / 3) linear infinite; }
+.is-heart .v-shape { animation: beat 1.6s ease-in-out infinite; }
+/* 水玉は下から浮かんでくる */
+.v-p.is-dot { top: auto; bottom: -8%; animation-name: float-up; }
+/* 当日の紙吹雪：一度だけ降る */
+.v-p.is-burst { animation-name: burst-fall; animation-iteration-count: 1; animation-fill-mode: both; animation-timing-function: cubic-bezier(0.25, 0.5, 0.5, 1); }
+
+@keyframes fall { from { transform: translateY(0); } to { transform: translateY(calc(118svh + 100%)) rotate(var(--r)); } }
+@keyframes float-up { from { transform: translateY(0); } to { transform: translateY(calc(-118svh - 100%)); } }
+/* 当日の紙吹雪：降りきる前に消える */
+@keyframes burst-fall { 0% { transform: translateY(0); opacity: 0; } 8% { opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(105svh) rotate(var(--r)); opacity: 0; } }
+@keyframes sway { from { transform: translateX(calc(var(--sway) * -1)); } to { transform: translateX(var(--sway)); } }
+@keyframes spin { from { transform: rotate3d(1, 0.6, 0.2, 0deg); } to { transform: rotate3d(1, 0.6, 0.2, 360deg); } }
+@keyframes beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.18); } 30% { transform: scale(0.96); } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { opacity: 0; transform: scale(0.5); } 100% { opacity: 1; transform: none; } }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes swing { from { transform: rotate(-1.2deg); } to { transform: rotate(1.2deg); } }
+@keyframes tear-off {
+  0% { transform: rotateX(0) rotateZ(0); opacity: 1; }
+  25% { transform: rotateX(28deg) rotateZ(-2deg); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translateY(70%) rotateX(100deg) rotateZ(-10deg); opacity: 0; }
+}
+@keyframes stamp {
+  0% { opacity: 0; transform: scale(2.3) rotate(-24deg); }
+  60% { opacity: 1; transform: scale(0.93) rotate(-6deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-6deg); }
+}
+@keyframes glow { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+.rise { animation: rise-in 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+/* ---- 下の操作 ---- */
+.v-actions { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 20px 16px 8px; }
+.v-actions .actions { justify-content: center; }
+.v-error { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; font-weight: var(--light); font-size: 1rem; }
+
+@media (max-width: 640px) {
+  .v-big { flex-direction: column; align-items: stretch; }
+  .v-hanko { flex-direction: column; text-align: center; }
+  .v-hanko .v-caption { align-items: center; }
+}
+
+/* 動きを減らす設定の人には、止まった絵で見せる */
+@media (prefers-reduced-motion: reduce) {
+  .stage *, .stage *::before { animation: none !important; }
+  .v-sheet-front { display: none; }
+  .v-p { top: var(--y); bottom: auto; }
+}

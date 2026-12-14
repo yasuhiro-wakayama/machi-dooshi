@@ -22,8 +22,11 @@ npm run build      # dist/ に公開用ファイルを出力
 
 ```bash
 npm run build && npx vite preview --port 4173   # 別のターミナルで起動しておく
-node e2e/check.cjs
+node e2e/check.cjs      # エディタ
+node e2e/viewer.cjs     # 共有URLで開く、動くカードのページ（型ごとの動きの途中と最後）
 ```
+
+開発サーバ（`npm run dev`）では、動くカードのページは `/c.html?d=...` で開く（本番とプレビューでは `/c?d=...`）。
 
 共有用サムネイル（`public/og.png`）の作り直し:
 
@@ -43,13 +46,14 @@ node scripts/og.cjs
 | `src/ics.ts` | カレンダーに追加する .ics ファイル |
 | `src/share.ts` | Xへの投稿文 |
 | `src/storage.ts` | マイリスト・編集中のデータの localStorage 保存 |
-| `src/main.ts` | 画面とイベント処理 |
+| `src/main.ts` | エディタの画面とイベント処理 |
+| `c.html` / `src/view.ts` / `src/view.css` | 共有URL（`/c?d=...`）で開く、見る人向けの動くカードのページ。動きはすべてCSSアニメーション（日めくりがめくれる・判子が押される・飾りが降る・当日は紙吹雪）。「動きを減らす」設定の人には止まった絵で見せる。検索には出さない（noindex） |
 | `privacy.html` / `about.html` | プライバシーポリシー / 運営者情報・お願い・免責 |
 
 フォントは Google Fonts（Zen Old Mincho / Zen Kaku Gothic New / Zen Maru Gothic / Klee One、どれも SIL OFL）。
 利用者が入れる名前は前もって分からないので、工房TOPのような字の絞り込みはせず、Google Fonts が必要な字の分だけ配信する仕組みに任せている（プライバシーポリシーに記載）。
 
-`/c?d=...` は存在しないパスなので、`wrangler.jsonc` で index.html を返す設定（SPAフォールバック）にしている。
+`/c` は `c.html` が返る（`html_handling`）。そのほかのファイルのないパスでは index.html を返す（SPAフォールバック）。
 
 ## 決めていること
 
@@ -57,8 +61,14 @@ node scripts/og.cjs
 - 保存するファイル名は英数字だけ（`machidooshi-2026-12-24.png`）。日本語のファイル名を扱えない環境があるため
 - アクセス解析は入れていない。入れる場合はプライバシーポリシーもあわせて直す
 
+## デプロイについて
+
+この作業用のクラウド環境からは、`wrangler deploy` の静的ファイルのアップロードがネットワークの仕組みと合わずに失敗する。
+そのため、確認用の `machi-dooshi.halftone0801.workers.dev` には、ファイルをWorkerに埋め込んだ一時的な形でデプロイしている。
+正式には、Cloudflareの Workers Builds で GitHub とつなぎ、`main` へのプッシュで自動デプロイにする。
+
 ## 公開前にやること
 
-- [ ] Cloudflare Workers にデプロイし、`machi-dooshi.tenohira-kobo.com` を割り当てる
+- [ ] Cloudflare の Workers Builds で GitHub とつなぎ、`machi-dooshi.tenohira-kobo.com` を割り当てる
 - [ ] 実機（iPhone / Android）で、画像の保存（共有シート）・カレンダーへの追加・Xへの投稿を確認
 - [ ] 工房TOP（tenohira-kobo）の「つぎのアプリ」カードを、まちどおしのカードに差し替える

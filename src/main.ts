@@ -6,6 +6,7 @@ import {
 } from "./countdown";
 import { addDays, formatYmd, parseYmd, todayYmd } from "./dates";
 import { DECOS, FONTS, LAYOUTS, OSHI_COLORS, PRESETS, THEMES, isHexColor, randomDesign, type Design } from "./design";
+import { download } from "./download";
 import { buildIcs } from "./ics";
 import { postText, xIntentUrl } from "./share";
 import { deleteItem, loadDraft, loadList, saveDraft, saveItem } from "./storage";
@@ -263,17 +264,6 @@ function toast(msg: string) {
 /** 保存するファイルの名前。日本語のファイル名を扱えない環境があるので、英数字だけにする。 */
 function fileBase(): string {
   return `machidooshi-${formatYmd(currentView().target)}`;
-}
-
-function download(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 async function saveImage() {

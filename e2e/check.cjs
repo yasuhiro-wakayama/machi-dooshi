@@ -71,8 +71,14 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'} ${
   await p2.clock.install({ time: new Date('2026-12-11T12:00:00+09:00') });
   await p2.goto(url);
   await p2.waitForTimeout(800);
-  check('共有URLを開くと同じカード', (await p2.getAttribute('#card', 'aria-label')).includes('ひなた誕生日まで あと13日'));
-  check('共有のお知らせ', await p2.isVisible('#shared-note'));
+  check('共有URLを開くと動くカードのページ', (await p2.getAttribute('#v-main [role=img]', 'aria-label')).includes('ひなた誕生日まで あと13日'));
+  // 「このカードをもとにつくる」でエディタに同じ内容が入る
+  await p2.click('#v-remix');
+  await p2.waitForURL(/\/\?d=/);
+  await p2.waitForTimeout(500);
+  check('もとにつくる：エディタに同じカード', (await p2.getAttribute('#card', 'aria-label')).includes('ひなた誕生日まで あと13日'));
+  check('もとにつくる：お知らせ', await p2.isVisible('#shared-note'));
+  check('ボタンは「Xに投稿」が先頭', (await page.locator('.preview .actions .btn').first().textContent()) === 'Xに投稿');
 
   // 画像の保存（ダウンロード）
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-action=save-image]')]);

@@ -7,6 +7,8 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(import.meta.dirname, "index.html"),
+        // 共有URL（/c?d=...）で開く、見る人向けの動くカードのページ
+        view: resolve(import.meta.dirname, "c.html"),
         privacy: resolve(import.meta.dirname, "privacy.html"),
         about: resolve(import.meta.dirname, "about.html"),
       },

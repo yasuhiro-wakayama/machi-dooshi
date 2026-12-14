@@ -29,18 +29,18 @@
 
     <main class="layout">
       <section class="preview" aria-label="カード">
-        <p class="note is-hidden" id="shared-note">共有されたカードです。内容やデザインを変えて、自分のカードにできます。</p>
+        <p class="note is-hidden" id="shared-note">共有されたカードをもとにしています。内容やデザインを変えて、自分のカードにできます。</p>
         <div class="card-frame">
           <canvas id="card" width="1200" height="630" role="img" aria-label=""></canvas>
         </div>
         <div class="actions">
-          <button type="button" class="btn primary" data-action="save-image">画像を保存</button>
-          <button type="button" class="btn" data-action="post-x">Xに投稿</button>
+          <button type="button" class="btn primary" data-action="post-x">Xに投稿</button>
+          <button type="button" class="btn" data-action="save-image">画像を保存</button>
           <button type="button" class="btn" data-action="copy-link">リンクをコピー</button>
           <button type="button" class="btn" data-action="add-calendar">カレンダーに追加</button>
           <button type="button" class="btn" data-action="save-list">マイリストに保存</button>
         </div>
-        <p class="hint">画像を保存して、Xの投稿に添付するのがおすすめです。リンクを開いた人には、その日の残り日数で表示されます。</p>
+        <p class="hint">Xに投稿すると、カードのリンクが付きます。リンクを開いた人には、その日の残り日数で動くカードが表示されます。画像を添付したいときは「画像を保存」から。</p>
       </section>
 
       <form class="editor" id="form" autocomplete="off" novalidate>
