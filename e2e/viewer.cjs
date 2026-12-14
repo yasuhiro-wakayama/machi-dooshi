@@ -12,12 +12,13 @@ const card = (date, d, extra = {}) => enc({ v: 1, n: 'ひなた', e: 'birthday',
 const NOW = new Date('2026-12-11T12:00:00+09:00');
 
 const cases = [
-  ['big', card('2001-12-24', ['big', 'ai', 'd9467f', 'mincho', 'heart'])],
-  ['center', card('2001-12-24', ['center', 'beta', '2f62c0', 'maru', 'star'])],
-  ['cal', card('2001-12-24', ['cal', 'kinari', 'd9467f', 'mincho', 'confetti'])],
-  ['hanko', card('2001-12-24', ['hanko', 'sumi', '7a4cc2', 'kaku', 'dot'])],
-  ['today', card('2001-12-11', ['cal', 'shiro', 'e0791f', 'tegaki', 'none'])],
-  ['up', enc({ v: 1, n: 'ひなた', e: 'oshi', t: '2023-04-01', y: 0, r: 'up', d: ['big', 'sumi', '23885f', 'maru', 'none'] })],
+  ['big', card('2001-12-24', ['big', 'neon', 'd9467f', 'dela', 'heart'])],
+  ['center', card('2001-12-24', ['center', 'grad', 'e8b80c', 'dela', 'kira'])],
+  ['cal', card('2001-12-24', ['cal', 'check', 'd9467f', 'mochiy', 'flower'])],
+  ['hanko', card('2001-12-24', ['hanko', 'comic', '7a4cc2', 'mochiy', 'confetti'])],
+  ['today', card('2001-12-11', ['center', 'yume', 'e0791f', 'hachi', 'note'])],
+  ['up', enc({ v: 1, n: 'ひなた', e: 'oshi', t: '2023-04-01', y: 0, r: 'up', d: ['big', 'beta', '23885f', 'rampart', 'dot'] })],
+  ['legacy', card('2001-12-24', ['cal', 'kinari', 'd9467f', 'tegaki', 'confetti'])],
 ];
 
 const results = [];

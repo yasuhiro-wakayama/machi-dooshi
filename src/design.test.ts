@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DECOS, FONTS, LAYOUTS, OSHI_COLORS, THEMES, contrastRatio, ensureContrast, palette, randomDesign, validateDesign } from "./design";
+import { DECOS, FONTS, LAYOUTS, OSHI_COLORS, THEMES, backgroundCss, contrastRatio, ensureContrast, hueShift, palette, randomDesign, validateDesign } from "./design";
 
 describe("ensureContrast", () => {
   it("十分に差があればそのまま", () => {
@@ -20,17 +20,43 @@ describe("palette", () => {
     for (const t of THEMES) {
       for (const o of OSHI_COLORS) {
         const p = palette({ layout: "big", theme: t.id, color: o.color, font: "mincho", deco: "none" });
-        expect(contrastRatio(p.accent, p.bg), `${t.id} ${o.label}`).toBeGreaterThanOrEqual(3);
-        expect(contrastRatio(p.fg, p.bg), `${t.id} ${o.label}`).toBeGreaterThanOrEqual(3);
+        // グラデーションの両端・柄のいちばん濃い所のどちらでも読める
+        for (const bg of [p.bg, p.bg2]) {
+          expect(contrastRatio(p.accent, bg), `${t.id} ${o.label}`).toBeGreaterThanOrEqual(3);
+          expect(contrastRatio(p.fg, bg), `${t.id} ${o.label}`).toBeGreaterThanOrEqual(3);
+        }
       }
     }
   });
 });
 
+describe("hueShift", () => {
+  it("赤を120度まわすと緑", () => {
+    expect(hueShift("#ff0000", 120)).toBe("#00ff00");
+  });
+  it("灰色はそのまま", () => {
+    expect(hueShift("#3a3a3a", 45)).toBe("#3a3a3a");
+  });
+});
+
+describe("backgroundCss", () => {
+  it("グラデーションと柄はCSSにする", () => {
+    const d = { layout: "big", color: "#d9467f", font: "dela", deco: "none" } as const;
+    expect(backgroundCss(palette({ ...d, theme: "grad" }))).toMatch(/^linear-gradient\(135deg, #[0-9a-f]{6}, #[0-9a-f]{6}\)$/);
+    expect(backgroundCss(palette({ ...d, theme: "check" }))).toContain("repeating-linear-gradient");
+    expect(backgroundCss(palette({ ...d, theme: "shiro" }))).toBe("#ffffff");
+  });
+});
+
 describe("validateDesign", () => {
+  it("前の版の配色・書体は、近いものに読み替える", () => {
+    const d = validateDesign({ layout: "cal", theme: "kinari", color: "#d9467f", font: "tegaki", deco: "heart" });
+    expect(d).toEqual({ layout: "cal", theme: "shiro", color: "#d9467f", font: "yusei", deco: "heart" });
+    expect(validateDesign({ theme: "sumi", font: "kaku" })).toMatchObject({ theme: "ai", font: "maru" });
+  });
   it("知らない値は初期値に置き換える", () => {
     const d = validateDesign({ layout: "<script>", theme: "beta", color: "red", font: "maru", deco: 1 });
-    expect(d).toEqual({ layout: "big", theme: "beta", color: "#d9467f", font: "maru", deco: "none" });
+    expect(d).toEqual({ layout: "center", theme: "beta", color: "#d9467f", font: "maru", deco: "kira" });
   });
   it("大文字の色も受け付ける", () => {
     expect(validateDesign({ color: "#ABCDEF" }).color).toBe("#abcdef");

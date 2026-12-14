@@ -44,7 +44,7 @@ const check = (name, ok, extra = '') => results.push(`${ok ? 'PASS' : 'FAIL'} ${
     }
     await page.dispatchEvent('#f-date', 'change');
     for (const layout of ['big', 'center', 'cal', 'hanko']) {
-      for (const [theme, font, deco] of [['ai', 'mincho', 'none'], ['beta', 'maru', 'star'], ['shiro', 'tegaki', 'confetti'], ['sumi', 'kaku', 'heart']]) {
+      for (const [theme, font, deco] of [['grad', 'dela', 'kira'], ['comic', 'mochiy', 'confetti'], ['check', 'hachi', 'flower'], ['neon', 'rampart', 'note'], ['yume', 'yusei', 'heart'], ['ai', 'dot', 'star']]) {
         await page.evaluate(({ layout, theme, font, deco }) => {
           for (const [n, v] of Object.entries({ layout, theme, font, deco })) {
             const el = document.querySelector(`input[name=${n}][value=${v}]`);

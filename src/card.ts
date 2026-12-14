@@ -2,7 +2,8 @@
 // 写真やイラストは使わず、文字・推し色・図形だけで組み立てる（権利の問題を起こさないため）。
 
 import type { View } from "./countdown";
-import { palette, type Design, type FontId, type Palette } from "./design";
+import { CHECK_ALPHA, CHECK_STEP, palette, rgba, type Design, type FontId, type NumFx, type Palette } from "./design";
+import { DECO_PATHS } from "./shapes";
 
 export const CARD_W = 1200;
 export const CARD_H = 630;
@@ -15,13 +16,19 @@ interface FontDef {
   family: string;
   heavy: number;
   light: number;
+  /** 小さな字（日付・ハッシュタグなど）だけ別の書体にするとき。飾りの強い書体は小さいと読みにくい */
+  small?: { family: string; weight: number };
 }
 
 export const FONT_DEFS: Record<FontId, FontDef> = {
-  mincho: { family: '"Zen Old Mincho", serif', heavy: 900, light: 700 },
-  kaku: { family: '"Zen Kaku Gothic New", sans-serif', heavy: 700, light: 500 },
+  dela: { family: '"Dela Gothic One", sans-serif', heavy: 400, light: 400 },
+  mochiy: { family: '"Mochiy Pop One", sans-serif', heavy: 400, light: 400 },
+  hachi: { family: '"Hachi Maru Pop", cursive', heavy: 400, light: 400 },
+  rampart: { family: '"Rampart One", sans-serif', heavy: 400, light: 400, small: { family: '"Zen Maru Gothic", sans-serif', weight: 900 } },
+  yusei: { family: '"Yusei Magic", sans-serif', heavy: 400, light: 400 },
+  dot: { family: '"DotGothic16", monospace', heavy: 400, light: 400 },
   maru: { family: '"Zen Maru Gothic", sans-serif', heavy: 900, light: 500 },
-  tegaki: { family: '"Klee One", cursive', heavy: 600, light: 600 },
+  mincho: { family: '"Zen Old Mincho", serif', heavy: 900, light: 700 },
 };
 
 const FOOTER_RIGHT = "てのひら工房";
@@ -37,7 +44,9 @@ export async function ensureFonts(design: Design, v: View, timeoutMs = 4000): Pr
   if (!("fonts" in document)) return;
   const f = FONT_DEFS[design.font];
   const text = cardText(v);
-  const loads = [f.heavy, f.light].map((w) => document.fonts.load(`${w} 64px ${f.family}`, text).catch(() => []));
+  const specs = [`${f.heavy} 64px ${f.family}`, `${f.light} 64px ${f.family}`];
+  if (f.small) specs.push(`${f.small.weight} 64px ${f.small.family}`);
+  const loads = specs.map((spec) => document.fonts.load(spec, text).catch(() => []));
   await Promise.race([Promise.all(loads), new Promise((r) => setTimeout(r, timeoutMs))]);
 }
 
@@ -47,10 +56,13 @@ interface Run {
   text: string;
   size: number;
   color: string;
+  /** 数字の飾り（影・ふち・光） */
+  fx?: NumFx;
+  fxColor?: string;
 }
 
 function setFont(ctx: Ctx, f: FontDef, size: number, heavy = true) {
-  ctx.font = `${heavy ? f.heavy : f.light} ${size}px ${f.family}`;
+  ctx.font = !heavy && f.small ? `${f.small.weight} ${size}px ${f.small.family}` : `${heavy ? f.heavy : f.light} ${size}px ${f.family}`;
 }
 
 function textWidth(ctx: Ctx, f: FontDef, text: string, size: number, heavy = true): number {
@@ -88,28 +100,60 @@ function drawRuns(ctx: Ctx, f: FontDef, runs: Run[], x: number, baseline: number
     .forEach((r, i) => {
       if (i) cx += r.size * RUN_GAP + 8;
       setFont(ctx, f, r.size);
-      ctx.fillStyle = r.color;
-      ctx.fillText(r.text, cx, baseline);
+      fancyText(ctx, r.text, cx, baseline, r.size, r.color, r.fx ?? "plain", r.fxColor ?? r.color);
       cx += ctx.measureText(r.text).width;
     });
 }
 
-function numberRuns(v: View, p: Palette, sizes: [number, number, number], numColor = p.accent, fg = p.fg): Run[] {
+/** 字を、影・ふち・光をつけて描く（font は設定ずみ） */
+function fancyText(ctx: Ctx, text: string, x: number, y: number, size: number, color: string, fx: NumFx, fxColor: string) {
+  ctx.save();
+  ctx.lineJoin = "round";
+  if (fx === "shadow" || fx === "comic") {
+    const d = Math.max(3, size * 0.045);
+    ctx.fillStyle = fxColor;
+    if (fx === "comic") {
+      ctx.strokeStyle = fxColor;
+      ctx.lineWidth = Math.max(4, size * 0.09);
+      ctx.strokeText(text, x + d, y + d);
+    }
+    ctx.fillText(text, x + d, y + d);
+  }
+  if (fx === "sticker" || fx === "comic") {
+    ctx.strokeStyle = fxColor;
+    ctx.lineWidth = Math.max(4, size * (fx === "sticker" ? 0.12 : 0.09));
+    if (fx === "sticker") {
+      ctx.shadowColor = "rgba(0, 0, 0, 0.18)";
+      ctx.shadowBlur = size * 0.08;
+      ctx.shadowOffsetY = size * 0.02;
+    }
+    ctx.strokeText(text, x, y);
+    ctx.shadowColor = "transparent";
+  }
+  if (fx === "glow") {
+    ctx.shadowColor = fxColor;
+    ctx.shadowBlur = size * 0.2;
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
+    ctx.shadowBlur = size * 0.06;
+  }
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+function numberRuns(v: View, p: Palette, sizes: [number, number, number], numColor = p.accent, fg = p.fg, withFx = true): Run[] {
+  const fx = withFx ? p.fx : "plain";
+  // 白いふちだけは、小さな字にもつけるとまとまる
+  const small = withFx && p.fx === "sticker" ? p.fx : "plain";
   return [
-    { text: v.pre, size: sizes[0], color: fg },
-    { text: v.big, size: v.big.length >= 2 && !/^\d+$/.test(v.big) ? Math.round(sizes[1] * 0.62) : sizes[1], color: numColor },
-    { text: v.unit, size: sizes[2], color: fg },
+    { text: v.pre, size: sizes[0], color: fg, fx: small, fxColor: p.fxColor },
+    { text: v.big, size: v.big.length >= 2 && !/^\d+$/.test(v.big) ? Math.round(sizes[1] * 0.62) : sizes[1], color: numColor, fx, fxColor: p.fxColor },
+    { text: v.unit, size: sizes[2], color: fg, fx: small, fxColor: p.fxColor },
   ];
 }
 
 // ---- 飾り ----
-
-const DECO_PATHS: Record<string, string> = {
-  star: "M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z",
-  heart: "M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.6 1.2 4.3 2.4h2c.7-1.2 2.1-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z",
-  confetti: "M3 9h18v6H3z",
-  dot: "M12 4a8 8 0 1 1-0.01 0z",
-};
 
 /** 文字にかからない位置（余白）だけに置く。[x, y, 大きさ, 回転] */
 const DECO_POINTS: [number, number, number, number][] = [
@@ -121,12 +165,13 @@ const DECO_POINTS: [number, number, number, number][] = [
 function drawDeco(ctx: Ctx, design: Design, p: Palette) {
   if (design.deco === "none") return;
   const path = new Path2D(DECO_PATHS[design.deco]);
-  const colors = design.deco === "confetti" ? [p.accent, "#c8402c", "#e8b80c", p.sub] : [p.accent];
+  const colors = decoColors(design, p);
   ctx.save();
-  ctx.globalAlpha = 0.75;
-  DECO_POINTS.forEach(([x, y, s, r], i) => {
+  ctx.globalAlpha = 0.9;
+  DECO_POINTS.forEach(([x, y, s0, r], i) => {
+    const s = s0 * 1.8;
     ctx.save();
-    ctx.translate(x + s / 2, y + s / 2);
+    ctx.translate(x + s0 / 2, y + s0 / 2); // 位置は元の中心のまま、大きさだけ変える
     ctx.rotate((r * Math.PI) / 180);
     ctx.scale(s / 24, s / 24);
     ctx.translate(-12, -12);
@@ -135,6 +180,48 @@ function drawDeco(ctx: Ctx, design: Design, p: Palette) {
     ctx.restore();
   });
   ctx.restore();
+}
+
+/** 飾りの色。紙吹雪だけはにぎやかに */
+export function decoColors(design: Design, p: Palette): string[] {
+  return design.deco === "confetti" ? [p.deco[0], "#ff5a7a", "#ffd23f", "#3ec7ff", p.deco[1]] : p.deco;
+}
+
+function drawBackground(ctx: Ctx, p: Palette) {
+  if (p.pattern === "grad" || p.pattern === "neon") {
+    const g = ctx.createLinearGradient(0, 0, CARD_W, CARD_H);
+    g.addColorStop(0, p.bg);
+    g.addColorStop(1, p.bg2);
+    ctx.fillStyle = g;
+  } else {
+    ctx.fillStyle = p.bg;
+  }
+  ctx.fillRect(0, 0, CARD_W, CARD_H);
+  if (p.pattern === "check") {
+    ctx.fillStyle = rgba(p.raw, CHECK_ALPHA);
+    for (let x = 0; x < CARD_W; x += CHECK_STEP * 2) ctx.fillRect(x, 0, CHECK_STEP, CARD_H);
+    for (let y = 0; y < CARD_H; y += CHECK_STEP * 2) ctx.fillRect(0, y, CARD_W, CHECK_STEP);
+  } else if (p.pattern === "comic") {
+    // 網点：右上と左下にだけ、外側ほど大きく
+    ctx.fillStyle = "rgba(0, 0, 0, 0.1)";
+    const step = 22;
+    for (let y = 0; y <= CARD_H; y += step) {
+      for (let x = (y / step) % 2 ? step / 2 : 0; x <= CARD_W; x += step) {
+        const k = Math.max(1 - Math.hypot(CARD_W - x, y) / 520, 1 - Math.hypot(x, CARD_H - y) / 520);
+        if (k <= 0) continue;
+        ctx.beginPath();
+        ctx.arc(x, y, step * 0.42 * k, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  } else if (p.pattern === "neon") {
+    ctx.strokeStyle = rgba(p.accent, 0.1);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let x = 0; x <= CARD_W; x += 48) ctx.moveTo(x, 0), ctx.lineTo(x, CARD_H);
+    for (let y = 0; y <= CARD_H; y += 48) ctx.moveTo(0, y), ctx.lineTo(CARD_W, y);
+    ctx.stroke();
+  }
 }
 
 // ---- 型ごとの描き方 ----
@@ -234,7 +321,7 @@ function drawCal(ctx: Ctx, f: FontDef, v: View, p: Palette) {
     ctx.textBaseline = "alphabetic";
     ctx.fillText(v.pre, bx + BW / 2, by + 118);
   }
-  const runs = fitRuns(ctx, f, numberRuns(v, p, [0, 220, 60], "#22201d", "#22201d").slice(1), BW - 40);
+  const runs = fitRuns(ctx, f, numberRuns(v, p, [0, 220, 60], "#22201d", "#22201d", false).slice(1), BW - 40);
   drawRuns(ctx, f, runs, bx + (BW - runsWidth(ctx, f, runs)) / 2, by + (v.pre ? 352 : 320));
 }
 
@@ -283,8 +370,7 @@ export function drawCard(ctx: Ctx, v: View, design: Design) {
   const f = FONT_DEFS[design.font];
   ctx.save();
   ctx.clearRect(0, 0, CARD_W, CARD_H);
-  ctx.fillStyle = p.bg;
-  ctx.fillRect(0, 0, CARD_W, CARD_H);
+  drawBackground(ctx, p);
   drawDeco(ctx, design, p);
 
   // 上の段：アプリ名と日付

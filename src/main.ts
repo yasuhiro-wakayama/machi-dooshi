@@ -1,11 +1,12 @@
 import "./style.css";
-import { CARD_H, CARD_W, canvasToPng, drawCard, ensureFonts } from "./card";
+import { CARD_H, CARD_W, FONT_DEFS, canvasToPng, drawCard, ensureFonts } from "./card";
+import { DECO_PATHS } from "./shapes";
 import {
   EVENTS, LIMITS, buildShareUrl, encodeCountdown, cleanText, computeView, eventDef, eventLabel, newCountdown, readSharedFromLocation, viewSentence,
   type Countdown, type Direction, type EventKind, type View,
 } from "./countdown";
 import { addDays, formatYmd, parseYmd, todayYmd } from "./dates";
-import { DECOS, FONTS, LAYOUTS, OSHI_COLORS, PRESETS, THEMES, isHexColor, randomDesign, type Design } from "./design";
+import { DECOS, FONTS, LAYOUTS, OSHI_COLORS, PRESETS, THEMES, isHexColor, randomDesign, type DecoId, type Design, type FontId } from "./design";
 import { download } from "./download";
 import { buildIcs } from "./ics";
 import { postText, xIntentUrl } from "./share";
@@ -115,6 +116,21 @@ for (const g of DETAIL_GROUPS) {
   chips.setAttribute("role", "radiogroup");
   chips.setAttribute("aria-labelledby", title.id);
   chipGroup(chips, g.key, g.options);
+  // 書体は、その書体で見せる。飾りは、形も添える
+  chips.querySelectorAll<HTMLSpanElement>(".chip span").forEach((span, i) => {
+    const id = g.options[i].id;
+    if (g.key === "font") span.style.fontFamily = FONT_DEFS[id as FontId].family;
+    if (g.key === "deco" && id !== "none") {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      svg.setAttribute("class", "chip-icon");
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", DECO_PATHS[id as Exclude<DecoId, "none">]);
+      svg.append(path);
+      span.prepend(svg);
+    }
+  });
   wrap.append(title, chips);
   els.detail.append(wrap);
 }

@@ -75,7 +75,7 @@ describe("computeView", () => {
 describe("共有URL", () => {
   it("往復で同じ内容に戻る", () => {
     const c = make({ event: "other", label: "初ライブ", yearly: false, dir: "down", date: "2027-01-05" });
-    c.design = { layout: "cal", theme: "beta", color: "#7a4cc2", font: "tegaki", deco: "heart" };
+    c.design = { layout: "cal", theme: "beta", color: "#7a4cc2", font: "yusei", deco: "heart" };
     const back = decodeCountdown(encodeCountdown(c));
     expect(back).toEqual(c);
   });

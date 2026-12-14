@@ -8,10 +8,10 @@
   position: relative; min-height: 100svh; overflow: hidden;
   display: flex; flex-direction: column;
   padding: clamp(16px, 4vw, 40px) clamp(20px, 6vw, 72px);
-  background: var(--bg); color: var(--fg);
+  background: var(--bgimg, var(--bg)); color: var(--fg);
   font-family: var(--font); font-weight: var(--heavy); line-height: 1.3;
 }
-.v-top, .v-bottom { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-weight: var(--light); font-size: clamp(13px, 2.2vw, 18px); }
+.v-top, .v-bottom { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; font-family: var(--font-small, var(--font)); font-weight: var(--small-weight, var(--light)); font-size: clamp(13px, 2.2vw, 18px); }
 .v-top { color: var(--sub); }
 .v-brand { color: var(--fg); text-decoration: none; letter-spacing: 0.15em; }
 .v-bottom { color: var(--sub); }
@@ -78,6 +78,8 @@
 .v-sway { display: block; width: 100%; height: 100%; animation: sway calc(var(--d) / 4) ease-in-out var(--delay) infinite alternate; }
 .v-shape { display: block; width: 100%; height: 100%; }
 .is-star .v-shape, .is-confetti .v-shape { animation: spin calc(var(--d) / 3) linear infinite; }
+.is-kira .v-shape { animation: twinkle 1.8s ease-in-out infinite; }
+.is-flower .v-shape, .is-note .v-shape { animation: wobble 2.4s ease-in-out infinite alternate; }
 .is-heart .v-shape { animation: beat 1.6s ease-in-out infinite; }
 /* 水玉は下から浮かんでくる */
 .v-p.is-dot { top: auto; bottom: -8%; animation-name: float-up; }
@@ -90,6 +92,8 @@
 @keyframes burst-fall { 0% { transform: translateY(0); opacity: 0; } 8% { opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(105svh) rotate(var(--r)); opacity: 0; } }
 @keyframes sway { from { transform: translateX(calc(var(--sway) * -1)); } to { transform: translateX(var(--sway)); } }
 @keyframes spin { from { transform: rotate3d(1, 0.6, 0.2, 0deg); } to { transform: rotate3d(1, 0.6, 0.2, 360deg); } }
+@keyframes twinkle { 0%, 100% { transform: scale(0.6) rotate(0deg); opacity: 0.5; } 50% { transform: scale(1.15) rotate(45deg); opacity: 1; } }
+@keyframes wobble { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
 @keyframes beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.18); } 30% { transform: scale(0.96); } }
 @keyframes rise-in { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
 @keyframes pop { 0% { opacity: 0; transform: scale(0.5); } 100% { opacity: 1; transform: none; } }
@@ -121,6 +125,14 @@
 }
 
 /* 動きを減らす設定の人には、止まった絵で見せる */
+/* ---- 数字の飾り（カードの fancyText と同じ考え方） ---- */
+.fx-shadow .v-num { text-shadow: 0.045em 0.045em 0 var(--fx); }
+.fx-sticker .v-num-row { -webkit-text-stroke: 0.1em var(--fx); paint-order: stroke fill; filter: drop-shadow(0 0.02em 0.06em rgba(0, 0, 0, 0.2)); }
+.fx-comic .v-num-row { -webkit-text-stroke: 0.08em var(--fx); paint-order: stroke fill; text-shadow: 0.05em 0.05em 0 var(--fx); }
+.fx-glow .v-num { text-shadow: 0 0 0.06em var(--fx), 0 0 0.25em var(--fx); }
+.v-sheet .v-num-row { -webkit-text-stroke: 0; text-shadow: none; filter: none; }
+.v-sheet .v-num { text-shadow: none; }
+
 /* 作成画面の見本として枠の中で開いたとき：カードだけを見せる */
 .is-embed .v-actions, .is-embed .footer, .is-embed .toast { display: none; }
 .is-embed .v-brand { pointer-events: none; }

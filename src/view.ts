@@ -4,10 +4,11 @@
 
 import "./style.css";
 import "./view.css";
-import { FONT_DEFS } from "./card";
-import { computeView, encodeCountdown, readSharedFromLocation, viewSentence, type Countdown, type View } from "./countdown";
+import { FONT_DEFS, decoColors } from "./card";
+import { computeView, encodeCountdown, readSharedFromLocation, viewSentence, type View } from "./countdown";
 import { formatYmd, todayYmd } from "./dates";
-import { palette, type DecoId } from "./design";
+import { backgroundCss, palette, type DecoId, type Design, type Palette } from "./design";
+import { DECO_PATHS } from "./shapes";
 import { download } from "./download";
 import { buildIcs } from "./ics";
 import { postText, xIntentUrl } from "./share";
@@ -112,13 +113,6 @@ function buildHanko(v: View): HTMLElement {
 
 // ---- 降ってくる飾り ----
 
-const SHAPES: Record<Exclude<DecoId, "none">, string> = {
-  star: "M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z",
-  heart: "M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.6 1.2 4.3 2.4h2c.7-1.2 2.1-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z",
-  confetti: "M3 9h18v6H3z",
-  dot: "M12 4a8 8 0 1 1-0.01 0z",
-};
-
 /** 毎回同じ並びになる乱数（ページを開くたびに配置が変わってもよいが、確認しやすいよう固定） */
 function seeded(seed: number) {
   return () => {
@@ -146,7 +140,7 @@ function particle(kind: Exclude<DecoId, "none">, color: string, rand: () => numb
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("class", "v-shape");
   const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  path.setAttribute("d", SHAPES[kind]);
+  path.setAttribute("d", DECO_PATHS[kind]);
   path.setAttribute("fill", color);
   svg.append(path);
   sway.append(svg);
@@ -154,17 +148,17 @@ function particle(kind: Exclude<DecoId, "none">, color: string, rand: () => numb
   return p;
 }
 
-function buildParticles(c: Countdown, v: View, accent: string, sub: string) {
+function buildParticles(design: Design, v: View, p: Palette) {
   const box = $("#particles");
   const rand = seeded(7);
-  const deco = c.design.deco;
+  const deco = design.deco;
   if (deco !== "none") {
-    const colors = deco === "confetti" ? [accent, "#c8402c", "#e8b80c", sub] : [accent];
-    for (let i = 0; i < 26; i++) box.append(particle(deco, colors[i % colors.length], rand, false));
+    const colors = decoColors(design, p);
+    for (let i = 0; i < 30; i++) box.append(particle(deco, colors[i % colors.length], rand, false));
   }
   // 当日は、飾りの種類にかかわらず紙吹雪を一度降らせる
   if (v.mode === "today") {
-    const colors = [accent, "#c8402c", "#e8b80c", "#2f62c0", sub];
+    const colors = decoColors({ ...design, deco: "confetti" }, p);
     for (let i = 0; i < 60; i++) box.append(particle("confetti", colors[i % colors.length], rand, true));
   }
 }
@@ -193,12 +187,13 @@ function start() {
 
   const stage = $("#stage");
   const vars: Record<string, string> = {
-    "--bg": p.bg, "--fg": p.fg, "--sub": p.sub, "--accent": p.accent, "--raw": p.raw,
+    "--bg": p.bg, "--bgimg": backgroundCss(p), "--fg": p.fg, "--sub": p.sub, "--accent": p.accent, "--raw": p.raw, "--fx": p.fxColor,
     "--font": f.family, "--heavy": String(f.heavy), "--light": String(f.light),
+    "--font-small": f.small?.family ?? f.family, "--small-weight": String(f.small?.weight ?? f.light),
   };
   for (const [k, val] of Object.entries(vars)) stage.style.setProperty(k, val);
   document.body.style.background = p.bg;
-  stage.classList.add(`is-${v.mode}`);
+  stage.classList.add(`is-${v.mode}`, `fx-${p.fx}`);
   document.querySelector('meta[name="theme-color"]')?.remove();
   const meta = h("meta");
   meta.name = "theme-color";
@@ -212,7 +207,7 @@ function start() {
   card.setAttribute("role", "img");
   card.setAttribute("aria-label", viewSentence(v));
   $("#v-main").append(card);
-  buildParticles(c, v, p.accent, p.sub);
+  buildParticles(c.design, v, p);
   document.title = `${viewSentence(v)}｜まちどおし`;
 
   // 自分でつくる：エディタに今の内容を渡す
