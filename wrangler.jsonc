@@ -11,6 +11,8 @@
     // /privacy で privacy.html、/c で c.html を返す
     "html_handling": "auto-trailing-slash"
   },
+  // 本番ドメイン（Cloudflare 上で tenohira-kobo.com のサブドメインとしてつなぐ）
+  "routes": [{ "pattern": "machi-dooshi.tenohira-kobo.com", "custom_domain": true }],
   // main 以外のブランチをpushしたとき、確認用のプレビューURLを作る（npx wrangler preview）
   "previews": {}
 }

@@ -86,9 +86,13 @@ node scripts/og.cjs
 
 ## デプロイについて
 
+本番は https://machi-dooshi.tenohira-kobo.com （Workerのカスタムドメイン。`wrangler.jsonc` の `routes`）。
+
 この作業用のクラウド環境からは、`wrangler deploy` の静的ファイルのアップロードがネットワークの仕組みと合わずに失敗する。
-そのため、確認用の `machi-dooshi.halftone0801.workers.dev` には、ファイルをWorkerに埋め込んだ一時的な形でデプロイしている。
+そのため、いまはファイルをWorkerに埋め込んだ一時的な形でデプロイしている。この一時的なWorkerは、
+`machi-dooshi.halftone0801.workers.dev` へのアクセスを本番ドメインの同じページへ301で転送している（試作中に作った共有リンクのため）。
 正式には、Cloudflareの Workers Builds で GitHub とつなぎ、`main` へのプッシュで自動デプロイにする。
+そのとき、workers.dev からの転送も続けたいなら、`"workers_dev": false` にするか、転送用の小さなスクリプトを足す。
 
 ## 公開前にやること
 
