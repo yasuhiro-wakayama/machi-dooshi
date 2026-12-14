@@ -1,5 +1,15 @@
 // カードのデザイン：型・配色・推し色・書体・飾りの組み合わせ。
 // 推し色はどんな色でも選べるので、背景に対して読める濃さに自動で調整する。
+//
+// 【デザインを変えるときの決まり】
+// 共有リンクには型・配色・書体・飾りの「名前（id）」だけが入り、見た目は開いたときにこのコードで描き直す。
+// だから、公開した名前の見た目を変えると、過去のカードもすべて変わってしまう。
+//   - 追加：新しい名前で足す。どこに足してもよい（並び順は共有リンクに関係しない）
+//   - 変更：見た目を変えたいときは、新しい名前（例：grad2）で足し、古いほうに retired: true をつける
+//   - 削除：しない。retired: true で選択肢から外すだけにして、描き方は残す
+//   - 名前の付け替え：しない
+// 見た目が変わると design.snapshot.test.ts と e2e/golden.cjs が失敗する。意図した変更（新しい名前の追加など）なら
+// 記録を更新する（npx vitest -u ／ node e2e/golden.cjs --update）。
 
 export type LayoutId = "big" | "center" | "cal" | "hanko";
 export type ThemeId = "grad" | "yume" | "neon" | "comic" | "check" | "beta" | "shiro" | "ai";
@@ -18,7 +28,12 @@ export interface Design {
 interface Option<T> {
   id: T;
   label: string;
+  /** 引退：作成画面の選択肢と「おまかせ」には出さないが、過去のカードのために描き方は残す */
+  retired?: boolean;
 }
+
+/** 作成画面に出す選択肢（引退したものを除く） */
+export const selectable = <T>(list: Option<T>[]): Option<T>[] => list.filter((o) => !o.retired);
 
 export const LAYOUTS: Option<LayoutId>[] = [
   { id: "big", label: "大数字" },
@@ -87,10 +102,19 @@ export const PRESETS: { name: string; design: Omit<Design, "color"> }[] = [
   { name: "大人っぽく", design: { layout: "cal", theme: "shiro", font: "mincho", deco: "none" } },
 ];
 
-/** 前の版の値（共有URLやマイリストに残っているもの）を、いまの選択肢に読み替える */
+/**
+ * 知らない値が来たときの行き先。初期設定（DEFAULT_DESIGN）とは分けておき、ここは変えない。
+ * 初期設定を変えても、壊れたリンクや古いデータの見え方が変わらないようにするため。
+ */
+export const FALLBACK_DESIGN: Readonly<Design> = Object.freeze({ layout: "center", theme: "shiro", color: "#d9467f", font: "maru", deco: "none" });
+
+/** 公開前の版の値（試作で作った共有URLやマイリストに残っているもの）を、近いものに読み替える */
 const LEGACY: Record<string, string> = { kinari: "shiro", sumi: "ai", kaku: "maru", tegaki: "yusei" };
 
-const pick = <T>(list: Option<T>[], rand: () => number) => list[Math.floor(rand() * list.length)].id;
+const pick = <T>(list: Option<T>[], rand: () => number) => {
+  const shown = selectable(list);
+  return shown[Math.floor(rand() * shown.length)].id;
+};
 
 /** おまかせ：推し色以外をランダムに選ぶ */
 export function randomDesign(color: string, rand: () => number = Math.random): Design {
@@ -112,11 +136,11 @@ export function validateDesign(raw: unknown): Design {
   for (const k of ["theme", "font"]) if (typeof r[k] === "string" && LEGACY[r[k] as string]) r[k] = LEGACY[r[k] as string];
   const color = typeof r.color === "string" ? r.color.toLowerCase() : "";
   return {
-    layout: has(LAYOUTS, r.layout) ? r.layout : DEFAULT_DESIGN.layout,
-    theme: has(THEMES, r.theme) ? r.theme : DEFAULT_DESIGN.theme,
-    color: isHexColor(color) ? color : DEFAULT_DESIGN.color,
-    font: has(FONTS, r.font) ? r.font : DEFAULT_DESIGN.font,
-    deco: has(DECOS, r.deco) ? r.deco : DEFAULT_DESIGN.deco,
+    layout: has(LAYOUTS, r.layout) ? r.layout : FALLBACK_DESIGN.layout,
+    theme: has(THEMES, r.theme) ? r.theme : FALLBACK_DESIGN.theme,
+    color: isHexColor(color) ? color : FALLBACK_DESIGN.color,
+    font: has(FONTS, r.font) ? r.font : FALLBACK_DESIGN.font,
+    deco: has(DECOS, r.deco) ? r.deco : FALLBACK_DESIGN.deco,
   };
 }
 

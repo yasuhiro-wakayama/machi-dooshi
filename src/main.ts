@@ -6,7 +6,7 @@ import {
   type Countdown, type Direction, type EventKind, type View,
 } from "./countdown";
 import { addDays, formatYmd, parseYmd, todayYmd } from "./dates";
-import { DECOS, FONTS, LAYOUTS, OSHI_COLORS, PRESETS, THEMES, isHexColor, randomDesign, type DecoId, type Design, type FontId } from "./design";
+import { DECOS, FONTS, LAYOUTS, OSHI_COLORS, PRESETS, THEMES, isHexColor, selectable, randomDesign, type DecoId, type Design, type FontId } from "./design";
 import { download } from "./download";
 import { buildIcs } from "./ics";
 import { postText, xIntentUrl } from "./share";
@@ -98,10 +98,10 @@ for (const o of OSHI_COLORS) {
 }
 
 const DETAIL_GROUPS: { key: keyof Omit<Design, "color">; title: string; options: { id: string; label: string }[] }[] = [
-  { key: "layout", title: "型", options: LAYOUTS },
-  { key: "theme", title: "配色", options: THEMES },
-  { key: "font", title: "書体", options: FONTS },
-  { key: "deco", title: "飾り", options: DECOS },
+  { key: "layout", title: "型", options: selectable(LAYOUTS) },
+  { key: "theme", title: "配色", options: selectable(THEMES) },
+  { key: "font", title: "書体", options: selectable(FONTS) },
+  { key: "deco", title: "飾り", options: selectable(DECOS) },
 ];
 
 for (const g of DETAIL_GROUPS) {

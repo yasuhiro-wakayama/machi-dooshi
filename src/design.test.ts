@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DECOS, FONTS, LAYOUTS, OSHI_COLORS, THEMES, backgroundCss, contrastRatio, ensureContrast, hueShift, palette, randomDesign, validateDesign } from "./design";
+import { DECOS, FALLBACK_DESIGN, FONTS, LAYOUTS, OSHI_COLORS, THEMES, backgroundCss, contrastRatio, ensureContrast, hueShift, palette, randomDesign, selectable, validateDesign } from "./design";
 
 describe("ensureContrast", () => {
   it("十分に差があればそのまま", () => {
@@ -56,10 +56,25 @@ describe("validateDesign", () => {
   });
   it("知らない値は初期値に置き換える", () => {
     const d = validateDesign({ layout: "<script>", theme: "beta", color: "red", font: "maru", deco: 1 });
-    expect(d).toEqual({ layout: "center", theme: "beta", color: "#d9467f", font: "maru", deco: "kira" });
+    expect(d).toEqual({ ...FALLBACK_DESIGN, theme: "beta", font: "maru" });
+  });
+  it("知らない値の行き先は、初期設定とは別に決まっている", () => {
+    expect(validateDesign({})).toEqual(FALLBACK_DESIGN);
+    expect(FALLBACK_DESIGN).toEqual({ layout: "center", theme: "shiro", color: "#d9467f", font: "maru", deco: "none" });
   });
   it("大文字の色も受け付ける", () => {
     expect(validateDesign({ color: "#ABCDEF" }).color).toBe("#abcdef");
+  });
+});
+
+describe("selectable", () => {
+  it("引退したものは選択肢に出さない", () => {
+    const list = [{ id: "a", label: "A" }, { id: "b", label: "B", retired: true }];
+    expect(selectable(list).map((o) => o.id)).toEqual(["a"]);
+  });
+  it("引退していても、共有リンクの値としては受け付ける", () => {
+    // validateDesign は選択肢の全体（引退したものを含む）で確かめる
+    for (const t of THEMES) expect(validateDesign({ theme: t.id }).theme).toBe(t.id);
   });
 });
 
