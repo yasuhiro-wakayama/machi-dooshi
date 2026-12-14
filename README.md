@@ -88,12 +88,12 @@ node scripts/og.cjs
 
 本番は https://machi-dooshi.tenohira-kobo.com （Workerのカスタムドメイン。`wrangler.jsonc` の `routes`）。
 
-この作業用のクラウド環境からは、`wrangler deploy` の静的ファイルのアップロードがネットワークの仕組みと合わずに失敗する。
-そのため、いまはファイルをWorkerに埋め込んだ一時的な形でデプロイしている。この一時的なWorkerは、
-`machi-dooshi.halftone0801.workers.dev` へのアクセスを本番ドメインの同じページへ301で転送している（試作中に作った共有リンクのため）。
-正式には、Cloudflareの Workers Builds で GitHub とつなぎ、`main` へのプッシュで自動デプロイにする。
-そのときは静的ファイルだけの配信になり、workers.dev からの転送はなくなる。転送を続けたいなら転送用の小さなスクリプトを足す。
-workers.dev のURLを閉じてよければ、`"workers_dev": false` にする。
+`main` にプッシュすると、Cloudflare の Workers Builds が `npm run build` → `npx wrangler deploy` を実行して公開する
+（GitHub とのつなぎ込み・ビルドの設定は Cloudflare のダッシュボードの Worker「machi-dooshi」の Settings → Builds）。
+`main` 以外のブランチはビルドしない。
+
+`worker/index.ts` は、試作中に配った `machi-dooshi.halftone0801.workers.dev` のリンクを本番ドメインの同じページへ301で転送するだけの入口。
+ほかはすべて `dist/` の静的ファイル。workers.dev のURLを閉じてよくなったら、`"workers_dev": false` にして、`main` と `run_worker_first` を外してよい。
 
 ## 公開前にやること
 
