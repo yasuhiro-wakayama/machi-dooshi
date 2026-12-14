@@ -98,6 +98,7 @@ node scripts/og.cjs
 
 ## 公開前にやること
 
-- [ ] Cloudflare の Workers Builds で GitHub とつなぎ、`machi-dooshi.tenohira-kobo.com` を割り当てる
+- [x] `machi-dooshi.tenohira-kobo.com` を割り当てる
+- [x] 工房TOP（tenohira-kobo）に、まちどおしのカードを追加する
+- [ ] Workers Builds をダッシュボードでつなぎ直し、プッシュで自動デプロイされるようにする（いまは手動ビルドのみ。手順は tenohira-kobo の TODO.md）
 - [ ] 実機（iPhone / Android）で、画像の保存（共有シート）・カレンダーへの追加・Xへの投稿を確認
-- [ ] 工房TOP（tenohira-kobo）の「つぎのアプリ」カードを、まちどおしのカードに差し替える
