@@ -18,6 +18,8 @@
   },
   // 本番ドメイン（Cloudflare 上で tenohira-kobo.com のサブドメインとしてつなぐ）
   "routes": [{ "pattern": "machi-dooshi.tenohira-kobo.com", "custom_domain": true }],
+  // 試作中に配った workers.dev のリンクを転送するため、workers.dev でも受ける（routes があると既定で止まる）
+  "workers_dev": true,
   // main 以外のブランチをpushしたとき、確認用のプレビューURLを作る（npx wrangler preview）
   "previews": {}
 }

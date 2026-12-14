@@ -93,7 +93,7 @@ node scripts/og.cjs
 `main` 以外のブランチはビルドしない。
 
 `worker/index.ts` は、試作中に配った `machi-dooshi.halftone0801.workers.dev` のリンクを本番ドメインの同じページへ301で転送するだけの入口。
-ほかはすべて `dist/` の静的ファイル。workers.dev のURLを閉じてよくなったら、`"workers_dev": false` にして、`main` と `run_worker_first` を外してよい。
+ほかはすべて `dist/` の静的ファイル。workers.dev のURLを閉じてよくなったら、`wrangler.jsonc` を `"workers_dev": false` にして、`main` と `run_worker_first` を外してよい。
 
 ## 公開前にやること
 
