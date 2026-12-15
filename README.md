@@ -66,7 +66,8 @@ node scripts/og.cjs
 
 - v1 ではデータベースを持たない。短縮URL・共有後の編集（v2）、みんなのカード（v3）は、必要になったら追加する
 - 保存するファイル名は英数字だけ（`machidooshi-2026-12-24.png`）。日本語のファイル名を扱えない環境があるため
-- アクセス解析は入れていない。入れる場合はプライバシーポリシーもあわせて直す
+- アクセス解析は Cloudflare Web Analytics（Cookieなし）。コードには入れておらず、Cloudflare 側の自動挿入（tenohira-kobo.com のゾーン全体）。集計はパス単位で、`?d=` の中身は集計に入らない。解析を変えるときはプライバシーポリシーもあわせて直す
+- 共有リンクのプレビュー（下の「共有リンクのプレビュー」）のため、サーバは `?d=` を読む。カードの内容は保存しない（画像のキャッシュは最長2日）
 
 ## デザインを変えるときの決まり
 
@@ -84,6 +85,16 @@ node scripts/og.cjs
 - `src/design.snapshot.test.ts`：配色ごとの色の計算結果（全配色×推し色）、書体、飾りの形と置き場所。更新は `npx vitest run -u`
 - `e2e/golden.cjs`：型×配色・書体・飾り・当日／経過のカード画像56枚。更新は `node e2e/golden.cjs --update`
 
+## 共有リンクのプレビュー
+
+共有リンク（`/c?d=...`）をXやLINEに貼ると、そのカードの見出し（「ひなたの誕生日まで、あと13日！」）とカード画像が出る。
+
+- `worker/index.ts` が `/c?d=` のHTMLの `og:title` などを書き換える（HTMLRewriter）。見出しの文は `src/meta.ts`（Xの投稿文の1行目と同じ）
+- 画像は `/og/card.jpg?d=...&t=YYYYMMDD`（t は日本時間の今日）。`og.html`（`src/og.ts`）を Cloudflare の Browser Rendering で開き、編集画面と同じ `card.ts` で描いた絵を受け取る
+- 同じカード・同じ日の画像は Cloudflare のキャッシュから返す（最長2日）。今日から1日より離れた t、読めないリンク、作るのに失敗・20秒超えのときは共通の `og.png` を返す
+- Browser Rendering には1日に使える時間の上限がある。上限を超えると共通画像になるだけで、ページは壊れない
+- 手元の `npx wrangler dev` では Browser Rendering の代わりに手元の Chrome が起動する（root では起動できない）。描く元のページは本番ドメインを見に行くので、手元では共通画像になる
+
 ## デプロイについて
 
 本番は https://machi-dooshi.tenohira-kobo.com （Workerのカスタムドメイン。`wrangler.jsonc` の `routes`）。
@@ -93,8 +104,8 @@ node scripts/og.cjs
 `main` 以外のブランチはビルドしない。
 プッシュでビルドが始まるには、GitHub の Cloudflare のアプリ（Installed GitHub Apps）にこのリポジトリへのアクセスが必要。
 
-`worker/index.ts` は、試作中に配った `machi-dooshi.halftone0801.workers.dev` のリンクを本番ドメインの同じページへ301で転送するだけの入口。
-ほかはすべて `dist/` の静的ファイル。workers.dev のURLを閉じてよくなったら、`wrangler.jsonc` を `"workers_dev": false` にして、`main` と `run_worker_first` を外してよい。
+`worker/index.ts` は、試作中に配った `machi-dooshi.halftone0801.workers.dev` のリンクを本番ドメインの同じページへ301で転送する入口でもある（ほかに共有リンクのプレビューを受け持つ）。
+ほかはすべて `dist/` の静的ファイル。workers.dev のURLを閉じてよくなったら、`wrangler.jsonc` を `"workers_dev": false` にする。
 
 ## 公開前にやること
 

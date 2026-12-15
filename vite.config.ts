@@ -11,6 +11,8 @@ export default defineConfig({
         view: resolve(import.meta.dirname, "c.html"),
         privacy: resolve(import.meta.dirname, "privacy.html"),
         about: resolve(import.meta.dirname, "about.html"),
+        // 共有リンクのプレビュー画像を描くページ（worker/index.ts が裏で開く）
+        og: resolve(import.meta.dirname, "og.html"),
       },
     },
   },

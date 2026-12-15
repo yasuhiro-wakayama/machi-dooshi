@@ -1,15 +1,19 @@
 // Cloudflare Workers の設定。npm run build で作った dist/ をそのまま配信する。
-// worker/index.ts は workers.dev から本番ドメインへの転送だけをする（サーバ処理はない）。
+// worker/index.ts は workers.dev の転送と、共有リンクのプレビュー（見出し・画像）づくりをする。
 // main へのプッシュで Workers Builds が npm run build → npx wrangler deploy を実行する。
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "machi-dooshi",
   "compatibility_date": "2025-06-01",
+  // @cloudflare/puppeteer（プレビュー画像づくり）が Node.js の機能を使う
+  "compatibility_flags": ["nodejs_compat"],
+  // 共有リンクのプレビュー画像を、og.html をブラウザで開いて作る（Browser Rendering）
+  "browser": { "binding": "BROWSER" },
   "main": "worker/index.ts",
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    // 転送のために、まず worker/index.ts を通す
+    // 転送とプレビューのために、まず worker/index.ts を通す
     "run_worker_first": true,
     // 共有URL（/c?d=...）は c.html が返る（html_handling）。ファイルのないパスでは index.html を返す
     "not_found_handling": "single-page-application",

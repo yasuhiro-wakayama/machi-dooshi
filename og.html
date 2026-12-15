@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- 共有リンクのプレビュー画像を描くためだけのページ。サーバ（worker/index.ts）が裏で開く。人は見ない -->
+    <meta name="robots" content="noindex" />
+    <title>preview</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=Hachi+Maru+Pop&family=Mochiy+Pop+One&family=Rampart+One&family=Yusei+Magic&family=Zen+Kaku+Gothic+New:wght@500;700&family=Zen+Maru+Gothic:wght@500;900&family=Zen+Old+Mincho:wght@700;900&display=swap" />
+    <style>html,body{margin:0;background:#fff}canvas{display:block}</style>
+  </head>
+  <body>
+    <canvas id="og" width="1200" height="630"></canvas>
+    <script type="module" src="/src/og.ts"></script>
+  </body>
+</html>

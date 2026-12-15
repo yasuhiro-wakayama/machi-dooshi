@@ -34,7 +34,7 @@ Playwright と Chromium を使う。変更したら、関係するテストを�
 - 知らない値は `FALLBACK_DESIGN` に置き換える。初期設定 `DEFAULT_DESIGN` とは別で、`FALLBACK_DESIGN` は変えない。
 - 共有URL（`/c?d=`、base64url のJSON）の形は過去のリンクのために保つ。変えるなら版（`v`）を上げて、古い形も読めるようにする。
 - localStorage のキー（`machi.list.v1` マイリスト、`machi.draft.v1` 作りかけ）は変えない。変えるなら古いデータを読み替える。
-- アクセス解析・Cookie は使わない（プライバシーポリシーに明記）。入れるならポリシーとあわせて運営者に確認する。
+- アクセス解析は Cloudflare Web Analytics（Cookieなし・Cloudflare側の自動挿入）だけ。Cookie は使わない。解析やサーバでの扱いを変えるなら、プライバシーポリシーとあわせて運営者に確認する。
 - 推し色は背景に対して読める濃さ（大きな文字で 3:1 以上）に自動調整する。新しい配色を足すときもこのテストを通す。
 
 ## 知っておくと迷わないこと
@@ -45,7 +45,7 @@ Playwright と Chromium を使う。変更したら、関係するテストを�
 - 保存するファイル名はASCII（`machidooshi-YYYY-MM-DD.png`）。日本語のファイル名は一部のブラウザで「download」に置き換わるため。
 - e2e では X の投稿画面を開かず、`ctx.route` で差し替えて URL だけ確かめている。
 - 作成画面の「動きの見本」は、動くページを `?embed=1` で iframe に入れたもの（ボタン類を隠す）。
-- 配信は Cloudflare Workers。`worker/index.ts` は workers.dev から本番ドメインへの転送だけで、ほかはすべて `dist/` の静的ファイル。
+- 配信は Cloudflare Workers。`worker/index.ts` は workers.dev から本番ドメインへの転送と、共有リンクのプレビュー（見出しの書き換え・Browser Rendering での画像づくり。README の「共有リンクのプレビュー」）。ほかはすべて `dist/` の静的ファイル。カードの内容をサーバに保存しない。
   `main` へのプッシュで自動デプロイする設定にしているが、引き継ぎ時点ではつなぎ直しが保留中（tenohira-kobo の TODO.md）。
 
 ## 書き方の約束
