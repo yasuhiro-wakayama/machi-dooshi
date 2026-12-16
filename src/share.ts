@@ -8,7 +8,9 @@ export function postHead(c: Countdown, v: View): string {
   const label = eventLabel(c);
   const who = c.name ? `${c.name}の` : "";
   let head: string;
-  if (v.mode === "down") head = `${who}${label}まで、あと${v.days}日！`;
+  if (c.event === "newyear" && v.mode === "down") head = `お正月まで、あと${v.days}日！`;
+  else if (c.event === "newyear" && v.mode === "today") head = "あけましておめでとう！";
+  else if (v.mode === "down") head = `${who}${label}まで、あと${v.days}日！`;
   else if (v.mode === "today") head = `今日は${who}${v.caption.at(-1)}！`;
   else if (c.event === "oshi") head = c.name ? `${c.name}を推して${v.days}日！` : `推して${v.days}日！`;
   else head = `${who}${label}から${v.days}日`;

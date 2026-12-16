@@ -2,7 +2,7 @@ import "./style.css";
 import { CARD_H, CARD_W, FONT_DEFS, canvasToPng, drawCard, ensureFonts } from "./card";
 import { DECO_PATHS } from "./shapes";
 import {
-  EVENTS, LIMITS, buildShareUrl, encodeCountdown, cleanText, computeView, eventDef, eventLabel, newCountdown, readSharedFromLocation, viewSentence,
+  EVENTS, LIMITS, buildShareUrl, newYearDate, encodeCountdown, cleanText, computeView, eventDef, eventLabel, newCountdown, readSharedFromLocation, viewSentence,
   type Countdown, type Direction, type EventKind, type View,
 } from "./countdown";
 import { addDays, formatYmd, parseYmd, todayYmd } from "./dates";
@@ -17,6 +17,7 @@ const $ = <T extends HTMLElement>(sel: string) => document.querySelector(sel) as
 const els = {
   canvas: $<HTMLCanvasElement>("#card"),
   sharedNote: $("#shared-note"),
+  seasonBtn: $("#season-btn"),
   name: $<HTMLInputElement>("#f-name"),
   events: $("#f-event"),
   labelWrap: $("#f-label-wrap"),
@@ -195,6 +196,8 @@ function readForm(changed: EventTarget | null) {
   if (ev !== c.event) {
     // イベントを変えたら、くり返し・数え方をそのイベントの普通の設定にする
     const def = eventDef(ev);
+    // お正月は日付が決まっているので、次の1月1日を入れる
+    if (ev === "newyear") els.date.value = newYearDate(todayYmd());
     c.yearly = def.yearly;
     c.dir = def.dir;
     els.yearly.checked = def.yearly;
@@ -460,7 +463,29 @@ const actions: Record<string, () => void> = {
   "close-motion": () => els.motionDialog.close(),
   "replay-motion": playMotion,
   shuffle: () => update({ ...state.c, design: randomDesign(state.c.design.color) }),
+  season: makeNewYearCard,
 };
+
+// ---- 季節のカード：12月〜元日は「お正月まで」をワンタップで ----
+
+function isNewYearSeason(t = todayYmd()): boolean {
+  return t.m === 12 || (t.m === 1 && t.d === 1);
+}
+
+function makeNewYearCard() {
+  const preset = PRESETS.find((p) => p.design.theme === "shogatsu")!;
+  update({
+    ...state.c,
+    name: "",
+    event: "newyear",
+    label: "",
+    date: newYearDate(todayYmd()),
+    yearly: true,
+    dir: "down",
+    design: { ...preset.design, color: state.c.design.color },
+  });
+  syncForm();
+}
 
 document.addEventListener("click", (e) => {
   const el = (e.target as HTMLElement).closest<HTMLElement>("[data-action]");
@@ -483,6 +508,7 @@ document.addEventListener("visibilitychange", () => document.visibilityState ===
 // ---- はじめ ----
 
 if (state.fromShare) els.sharedNote.classList.remove("is-hidden");
+els.seasonBtn.classList.toggle("is-hidden", !isNewYearSeason());
 syncForm();
 render();
 

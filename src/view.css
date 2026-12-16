@@ -79,7 +79,7 @@
 .v-shape { display: block; width: 100%; height: 100%; }
 .is-star .v-shape, .is-confetti .v-shape { animation: spin calc(var(--d) / 3) linear infinite; }
 .is-kira .v-shape { animation: twinkle 1.8s ease-in-out infinite; }
-.is-flower .v-shape, .is-note .v-shape { animation: wobble 2.4s ease-in-out infinite alternate; }
+.is-flower .v-shape, .is-note .v-shape, .is-sensu .v-shape { animation: wobble 2.4s ease-in-out infinite alternate; }
 .is-heart .v-shape { animation: beat 1.6s ease-in-out infinite; }
 /* 水玉は下から浮かんでくる */
 .v-p.is-dot { top: auto; bottom: -8%; animation-name: float-up; }

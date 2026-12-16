@@ -12,9 +12,9 @@
 // 記録を更新する（npx vitest -u ／ node e2e/golden.cjs --update）。
 
 export type LayoutId = "big" | "center" | "cal" | "hanko";
-export type ThemeId = "grad" | "yume" | "neon" | "comic" | "check" | "beta" | "shiro" | "ai";
+export type ThemeId = "grad" | "yume" | "neon" | "comic" | "check" | "beta" | "shiro" | "ai" | "shogatsu";
 export type FontId = "dela" | "mochiy" | "hachi" | "rampart" | "yusei" | "dot" | "maru" | "mincho";
-export type DecoId = "none" | "kira" | "heart" | "star" | "confetti" | "note" | "flower" | "dot";
+export type DecoId = "none" | "kira" | "heart" | "star" | "confetti" | "note" | "flower" | "dot" | "sensu";
 
 export interface Design {
   layout: LayoutId;
@@ -51,6 +51,8 @@ export const THEMES: Option<ThemeId>[] = [
   { id: "beta", label: "推し色ベタ" },
   { id: "shiro", label: "白" },
   { id: "ai", label: "藍" },
+  // 紅に金の青海波。推し色は日めくりの綴じなど、飾りの部分にだけ使う
+  { id: "shogatsu", label: "お正月" },
 ];
 
 export const FONTS: Option<FontId>[] = [
@@ -73,6 +75,7 @@ export const DECOS: Option<DecoId>[] = [
   { id: "note", label: "音符" },
   { id: "flower", label: "花" },
   { id: "dot", label: "水玉" },
+  { id: "sensu", label: "扇" },
 ];
 
 export const OSHI_COLORS: { color: string; label: string }[] = [
@@ -100,6 +103,7 @@ export const PRESETS: { name: string; design: Omit<Design, "color"> }[] = [
   { name: "推し色ベタ", design: { layout: "big", theme: "beta", font: "rampart", deco: "note" } },
   { name: "レトロゲーム", design: { layout: "center", theme: "ai", font: "dot", deco: "star" } },
   { name: "大人っぽく", design: { layout: "cal", theme: "shiro", font: "mincho", deco: "none" } },
+  { name: "お正月", design: { layout: "cal", theme: "shogatsu", font: "mincho", deco: "sensu" } },
 ];
 
 /**
@@ -224,7 +228,7 @@ function hueOf(hex: string): number {
 }
 
 /** 背景の描き方 */
-export type Pattern = "solid" | "grad" | "check" | "comic" | "neon";
+export type Pattern = "solid" | "grad" | "check" | "comic" | "neon" | "seigaiha";
 /** 数字の飾り方。shadow=ずらした影、sticker=白いふち、comic=黒いふちと影、glow=光る */
 export type NumFx = "plain" | "shadow" | "sticker" | "comic" | "glow";
 
@@ -328,7 +332,54 @@ export function palette(design: Design): Palette {
       return solid(WHITE, "#22201d", "#6e6a63", mix(c, WHITE, 0.55));
     case "ai":
       return solid("#1d2740", "#f5efe3", "#c9c3b6", "#f5efe3");
+    case "shogatsu": {
+      const bg = "#c3162f";
+      const gold = "#f7cf63";
+      return {
+        bg, bg2: bg, pattern: "seigaiha", fg: "#fffaf0", sub: "#f8dcae", accent: gold, raw: c,
+        fx: "shadow", fxColor: mix(bg, BLACK, 0.5), deco: [gold, WHITE],
+      };
+    }
   }
+}
+
+/** 青海波の波ひとつの半径（カードの上で） */
+export const SEIGAIHA_R = 36;
+/** 青海波の線の濃さ */
+const SEIGAIHA_ALPHA = 0.26;
+/** 波の中の線（半径に対する割合） */
+const SEIGAIHA_RINGS = [0.9, 0.64, 0.38, 0.12];
+
+/**
+ * 青海波：幅 w・高さ h を埋める波（円）の中心を、上の段から描く順に返す。
+ * 段の間は半径の半分、1段おきに半径ぶん横にずらす。下の段が上の段の下半分を隠して、波の形になる。
+ * x0・y0 は描き始め（左上）。カード（canvas）と動くページ（SVGの柄）で同じ並びにするための共通の決まり。
+ */
+export function seigaihaCircles(x0: number, y0: number, w: number, h: number, r = SEIGAIHA_R): [number, number][] {
+  const out: [number, number][] = [];
+  for (let k = Math.floor((y0 - r) / (r / 2)); k * (r / 2) <= y0 + h + r; k++) {
+    const y = k * (r / 2);
+    const off = ((k % 2) + 2) % 2 ? r : 0;
+    for (let j = Math.floor((x0 - r - off) / (2 * r)); off + j * 2 * r <= x0 + w + r; j++) out.push([off + j * 2 * r, y]);
+  }
+  return out;
+}
+
+/** 青海波の波ひとつ：地の色でぬって、金の線を重ねる */
+export function seigaihaStyle(p: Palette) {
+  return { fill: p.bg, line: rgba(p.accent, SEIGAIHA_ALPHA), rings: SEIGAIHA_RINGS, width: 2.5 };
+}
+
+/** 動くページ用：青海波を、くり返し貼る SVG（幅は半径の2倍、高さは半径） */
+function seigaihaTile(p: Palette): string {
+  const r = SEIGAIHA_R;
+  const st = seigaihaStyle(p);
+  const parts = seigaihaCircles(0, 0, 2 * r, r).map(([x, y]) =>
+    `<circle cx="${x}" cy="${y}" r="${r}" fill="${st.fill}"/>` +
+    st.rings.map((k) => `<circle cx="${x}" cy="${y}" r="${(r * k).toFixed(2)}" fill="none" stroke="${st.line}" stroke-width="${st.width}"/>`).join(""),
+  );
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${2 * r}" height="${r}">${parts.join("")}</svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 0 0 / ${2 * r}px ${r}px`;
 }
 
 /** ギンガムの線の濃さ */
@@ -354,5 +405,7 @@ export function backgroundCss(p: Palette): string {
       const line = rgba(p.accent, 0.1);
       return `linear-gradient(${line} 1px, transparent 1px) 0 0 / 48px 48px, linear-gradient(90deg, ${line} 1px, transparent 1px) 0 0 / 48px 48px, linear-gradient(160deg, ${p.bg}, ${p.bg2})`;
     }
+    case "seigaiha":
+      return `${seigaihaTile(p)}, ${p.bg}`;
   }
 }

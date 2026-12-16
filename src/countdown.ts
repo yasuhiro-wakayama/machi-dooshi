@@ -6,7 +6,7 @@ import { DEFAULT_DESIGN, validateDesign, type Design } from "./design";
 
 export const COUNTDOWN_VERSION = 1;
 
-export type EventKind = "birthday" | "debut" | "live" | "release" | "oshi" | "other";
+export type EventKind = "birthday" | "debut" | "live" | "release" | "oshi" | "newyear" | "other";
 export type Direction = "down" | "up";
 
 export interface Countdown {
@@ -44,6 +44,8 @@ export const EVENTS: EventDef[] = [
   { id: "live", label: "ライブ", yearly: false, dir: "down", todayMark: "本番", anniversary: false },
   { id: "release", label: "発売日", yearly: false, dir: "down", todayMark: "発売", anniversary: false },
   { id: "oshi", label: "推し始めた日", yearly: false, dir: "up", todayMark: "祝", anniversary: true },
+  // 日付はいつも1月1日（作成画面で選ぶと、次の1月1日が入る）
+  { id: "newyear", label: "お正月", yearly: true, dir: "down", todayMark: "賀", anniversary: false },
   { id: "other", label: "その他", yearly: false, dir: "down", todayMark: "当日", anniversary: false },
 ];
 
@@ -60,6 +62,11 @@ export function eventLabel(c: Pick<Countdown, "event" | "label">): string {
 /** 名前・自由入力の文字を整える：改行や連続する空白をまとめ、長さを切る */
 export function cleanText(s: string, max: number): string {
   return s.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+/** お正月の日付：今日が1月1日なら今日、それ以外は次の1月1日 */
+export function newYearDate(today: Ymd): string {
+  return `${today.m === 1 && today.d === 1 ? today.y : today.y + 1}-01-01`;
 }
 
 export function newCountdown(date: string, design: Design = DEFAULT_DESIGN): Countdown {
@@ -223,6 +230,11 @@ export function computeView(c: Countdown, today: Ymd): View {
   if (mode === "down") {
     caption = withName(`${label}まで`);
     pre = "あと";
+  } else if (mode === "today" && c.event === "newyear") {
+    caption = ["あけまして", "おめでとう"];
+    pre = "本日";
+    big = ev.todayMark;
+    unit = "";
   } else if (mode === "today") {
     const title =
       ev.anniversary && years > 0 ? (c.event === "oshi" ? `推して${years}周年` : `${label.replace(/記念日$/, "")}${years}周年`) : label;
@@ -237,6 +249,7 @@ export function computeView(c: Countdown, today: Ymd): View {
 
   let hashtag = "#まちどおし";
   if (tagName) hashtag = c.event === "birthday" ? `#${tagName}生誕祭${target.y}` : `#${tagName}`;
+  else if (c.event === "newyear") hashtag = mode === "today" ? "#謹賀新年" : "#年越しカウントダウン";
 
   return { mode, days, caption, pre, big, unit, dateText, hashtag, target };
 }

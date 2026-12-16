@@ -53,6 +53,11 @@ a { color: var(--ai); }
 .card-frame canvas { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .hint { margin: 0; color: var(--sub); font-size: 0.85rem; }
+/* 季節のカード（お正月など）をワンタップでつくるボタン */
+.season-btn { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 8px 16px; border: 0; border-radius: 999px; background: #c3162f; color: #fffaf0; font: inherit; font-weight: 700; font-size: 0.95rem; cursor: pointer; box-shadow: 0 2px 0 #8f1022; }
+.season-btn::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #f7cf63; }
+.season-btn:hover { filter: brightness(1.06); }
+.season-btn:focus-visible { outline: 3px solid #f7cf63; outline-offset: 2px; }
 .note { margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--paper); border: 1px solid var(--line); font-size: 0.9rem; }
 
 /* ---- form ---- */

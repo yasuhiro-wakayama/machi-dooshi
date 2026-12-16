@@ -2,7 +2,7 @@
 // 写真やイラストは使わず、文字・推し色・図形だけで組み立てる（権利の問題を起こさないため）。
 
 import type { View } from "./countdown";
-import { CHECK_ALPHA, CHECK_STEP, palette, rgba, type Design, type FontId, type NumFx, type Palette } from "./design";
+import { CHECK_ALPHA, CHECK_STEP, SEIGAIHA_R, palette, rgba, seigaihaCircles, seigaihaStyle, type Design, type FontId, type NumFx, type Palette } from "./design";
 import { DECO_PATHS } from "./shapes";
 
 export const CARD_W = 1200;
@@ -212,6 +212,21 @@ function drawBackground(ctx: Ctx, p: Palette) {
         ctx.beginPath();
         ctx.arc(x, y, step * 0.42 * k, 0, Math.PI * 2);
         ctx.fill();
+      }
+    }
+  } else if (p.pattern === "seigaiha") {
+    const st = seigaihaStyle(p);
+    ctx.lineWidth = st.width;
+    ctx.strokeStyle = st.line;
+    for (const [x, y] of seigaihaCircles(0, 0, CARD_W, CARD_H)) {
+      ctx.beginPath();
+      ctx.arc(x, y, SEIGAIHA_R, 0, Math.PI * 2);
+      ctx.fillStyle = st.fill;
+      ctx.fill();
+      for (const k of st.rings) {
+        ctx.beginPath();
+        ctx.arc(x, y, SEIGAIHA_R * k, 0, Math.PI * 2);
+        ctx.stroke();
       }
     }
   } else if (p.pattern === "neon") {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeCountdown, newCountdown } from "./countdown";
+import { computeView, decodeCountdown, newCountdown, newYearDate } from "./countdown";
 import { ogImagePath, parseDayParam, shareMeta, todayJst } from "./meta";
 
 const today = { y: 2026, m: 12, d: 15 };
@@ -38,5 +38,28 @@ describe("共有リンクのプレビュー", () => {
     // 2026-12-14 15:00 UTC は日本時間の 12/15 0:00
     expect(todayJst(Date.UTC(2026, 11, 14, 15, 0))).toEqual(today);
     expect(todayJst(Date.UTC(2026, 11, 14, 14, 59))).toEqual({ y: 2026, m: 12, d: 14 });
+  });
+});
+
+describe("お正月", () => {
+  const ny = { ...newCountdown("2027-01-01"), event: "newyear" as const, yearly: true };
+  it("見出しと投稿文", () => {
+    expect(shareMeta(ny, today).title).toBe("お正月まで、あと17日！");
+    expect(shareMeta(ny, { y: 2027, m: 1, d: 1 }).title).toBe("あけましておめでとう！");
+  });
+  it("元日は「あけまして おめでとう」と「賀」、翌日からは次のお正月まで", () => {
+    const v = computeView(ny, { y: 2027, m: 1, d: 1 });
+    expect(v.caption).toEqual(["あけまして", "おめでとう"]);
+    expect(v.big).toBe("賀");
+    expect(v.hashtag).toBe("#謹賀新年");
+    const next = computeView(ny, { y: 2027, m: 1, d: 2 });
+    expect(next.mode).toBe("down");
+    expect(next.days).toBe(364);
+    expect(computeView(ny, today).hashtag).toBe("#年越しカウントダウン");
+  });
+  it("次の1月1日", () => {
+    expect(newYearDate(today)).toBe("2027-01-01");
+    expect(newYearDate({ y: 2027, m: 1, d: 1 })).toBe("2027-01-01");
+    expect(newYearDate({ y: 2027, m: 1, d: 2 })).toBe("2028-01-01");
   });
 });
